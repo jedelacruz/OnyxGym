@@ -1,20 +1,61 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# ONYX-GYM
 
-# Run and deploy your AI Studio app
+A modern, responsive website for ONYX-GYM, your premier fitness destination.
 
-This contains everything you need to run your app locally.
+## Description
 
-View your app in AI Studio: https://ai.studio/apps/d84a779d-5b0e-4745-bed9-040d0d745641
+ONYX-GYM is a comprehensive gym website featuring membership options, equipment shop, training programs, and more. Built with modern web technologies to provide an engaging user experience for fitness enthusiasts.
 
-## Run Locally
+## Features
 
-**Prerequisites:**  Node.js
+- **Home Page**: Welcome and overview of gym services
+- **Membership**: Various membership plans and pricing
+- **Shop**: Fitness equipment and supplements
+- **Contact**: Get in touch with the gym
+- **Login/Register**: User authentication system
+- **The Lab**: Specialized training programs
+- **Privacy & Terms**: Legal information
 
+## Technologies Used
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+- HTML5
+- CSS3
+- JavaScript
+
+## Group Members
+
+- Jan Emmanuel Dela Cruz
+- Kyla Shane Rubia
+- Aira Peralta
+- Ediran Deblois
+- Isaiah Anduyan
+
+## How to Run
+
+1. Clone the repository
+2. Open `index.html` in your web browser
+3. Navigate through the different pages using the menu
+
+## Project Structure
+
+```
+ONYX-GYM/
+├── index.html          # Home page
+├── contact.html        # Contact page
+├── login.html          # Login page
+├── membership.html     # Membership options
+├── privacy.html        # Privacy policy
+├── register.html       # Registration page
+├── security.html       # Security information
+├── shop.html           # Equipment and supplements shop
+├── terms.html          # Terms of service
+├── thelab.html         # Training programs
+├── assets/
+│   ├── images/         # Image assets
+│   └── videos/         # Video content
+├── css/
+│   └── styles.css      # Main stylesheet
+├── js/
+│   └── site.js         # JavaScript functionality
+└── scripts/            # Additional scripts
+```
