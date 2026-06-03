@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark" />
+    <title>Dashboard — TITAN / ONYX</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <style>
+      /* ── Dashboard Layout ── */
+      .dashboard-wrap {
+        max-width: 72rem;
+        margin: 0 auto;
+        padding: var(--main-pad-top) 1.25rem 4rem;
+      }
+
+      .dashboard-header {
+        margin-bottom: 2.5rem;
+      }
+
+      .dashboard-greeting {
+        font-family: var(--font-display);
+        font-size: clamp(1.75rem, 4vw, 2.75rem);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        margin: 0 0 0.5rem;
+      }
+
+      .dashboard-greeting span {
+        color: var(--accent);
+      }
+
+      .dashboard-sub {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+      }
+
+      /* ── Tab Nav ── */
+      .dash-tabs {
+        display: flex;
+        gap: 0.25rem;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 2rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .dash-tabs::-webkit-scrollbar { display: none; }
+
+      .dash-tab {
+        background: none;
+        border: none;
+        color: var(--text-muted);
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.75rem 1.25rem;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+        white-space: nowrap;
+        transition: color 0.2s, border-color 0.2s;
+      }
+
+      .dash-tab:hover { color: var(--text-main); }
+
+      .dash-tab.is-active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+      }
+
+      /* ── Tab Panels ── */
+      .dash-panel { display: none; }
+      .dash-panel.is-active { display: block; }
+
+      /* ── Cards Grid ── */
+      .dash-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .dash-card {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 1.5rem;
+      }
+
+      .dash-card-label {
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
+      }
+
+      .dash-card-value {
+        font-family: var(--font-display);
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--text-main);
+        margin: 0;
+      }
+
+      .dash-card-value.accent { color: var(--accent); }
+
+      .dash-card-sub {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: 0.25rem;
+      }
+
+      /* ── Section title ── */
+      .dash-section-title {
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin: 2rem 0 1rem;
+      }
+
+      /* ── Cart Items ── */
+      .cart-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .cart-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 1rem 1.25rem;
+        gap: 1rem;
+      }
+
+      .cart-item-name {
+        font-weight: 600;
+        font-size: 0.875rem;
+      }
+
+      .cart-item-cat {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-top: 0.2rem;
+      }
+
+      .cart-item-price {
+        color: var(--accent);
+        font-weight: 700;
+        font-size: 0.875rem;
+        white-space: nowrap;
+      }
+
+      .cart-item-qty {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .cart-item-remove {
+        background: none;
+        border: 1px solid rgba(255,50,50,0.3);
+        color: rgba(255,80,80,0.8);
+        border-radius: 4px;
+        padding: 0.3rem 0.6rem;
+        font-size: 0.7rem;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+
+      .cart-item-remove:hover {
+        background: rgba(255,50,50,0.1);
+        border-color: rgba(255,80,80,0.6);
+      }
+
+      .cart-total-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1.25rem;
+        border: 1px solid rgba(204,255,0,0.2);
+        border-radius: var(--radius-sm);
+        margin-top: 1rem;
+        background: rgba(204,255,0,0.03);
+      }
+
+      .cart-total-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .cart-total-amount {
+        font-family: var(--font-display);
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: var(--accent);
+      }
+
+      /* ── Orders ── */
+      .order-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+      }
+
+      .order-item {
+        background: rgba(255,255,255,0.03);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 1.25rem;
+      }
+
+      .order-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 0.75rem;
+      }
+
+      .order-id {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .order-date {
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+
+      .order-status {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .status-PENDING    { background: rgba(255,180,0,0.15); color: #ffb400; border: 1px solid rgba(255,180,0,0.3); }
+      .status-PROCESSING { background: rgba(0,150,255,0.15); color: #0096ff; border: 1px solid rgba(0,150,255,0.3); }
+      .status-SHIPPED    { background: rgba(150,100,255,0.15); color: #9664ff; border: 1px solid rgba(150,100,255,0.3); }
+      .status-DELIVERED  { background: rgba(0,255,100,0.15); color: #00cc66; border: 1px solid rgba(0,255,100,0.3); }
+      .status-CANCELLED  { background: rgba(255,50,50,0.15); color: #ff3232; border: 1px solid rgba(255,50,50,0.3); }
+
+      .order-amounts {
+        display: flex;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+      }
+
+      .order-amount-item {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .order-amount-item span {
+        color: var(--text-main);
+        font-weight: 600;
+      }
+
+      /* ── Membership ── */
+      .membership-card {
+        background: rgba(204,255,0,0.04);
+        border: 1px solid rgba(204,255,0,0.2);
+        border-radius: var(--radius-md);
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+      }
+
+      .membership-plan {
+        font-family: var(--font-display);
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--accent);
+        letter-spacing: -0.02em;
+      }
+
+      .membership-status {
+        display: inline-block;
+        background: rgba(0,255,100,0.15);
+        color: #00cc66;
+        border: 1px solid rgba(0,255,100,0.3);
+        padding: 0.25rem 0.75rem;
+        border-radius: 999px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-left: 1rem;
+        vertical-align: middle;
+      }
+
+      .membership-detail {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 1.5rem;
+      }
+
+      .membership-detail-item {
+        font-size: 0.8rem;
+        color: var(--text-muted);
+      }
+
+      .membership-detail-item strong {
+        display: block;
+        color: var(--text-main);
+        font-size: 0.95rem;
+        margin-top: 0.2rem;
+      }
+
+      /* ── Settings Form ── */
+      .settings-form {
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+        max-width: 480px;
+      }
+
+      .settings-field label {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 0.4rem;
+      }
+
+      .settings-field input,
+      .settings-field select {
+        width: 100%;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        color: var(--text-main);
+        font-family: var(--font-sans);
+        font-size: 0.875rem;
+        padding: 0.75rem 1rem;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+
+      .settings-field input:focus,
+      .settings-field select:focus {
+        border-color: var(--accent);
+      }
+
+      .settings-field select option {
+        background: #111;
+      }
+
+      .settings-save-btn {
+        background: var(--accent);
+        color: #000;
+        border: none;
+        border-radius: var(--radius-sm);
+        font-family: var(--font-sans);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 0.875rem 2rem;
+        cursor: pointer;
+        transition: box-shadow 0.2s;
+        align-self: flex-start;
+      }
+
+      .settings-save-btn:hover {
+        box-shadow: 0 0 24px rgba(204,255,0,0.5);
+      }
+
+      /* ── Empty state ── */
+      .dash-empty {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: var(--text-muted);
+      }
+
+      .dash-empty-icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .dash-empty p {
+        font-size: 0.875rem;
+        margin: 0;
+      }
+
+      .dash-empty a {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      /* ── Loading ── */
+      .dash-loading {
+        text-align: center;
+        padding: 2rem;
+        color: var(--text-muted);
+        font-size: 0.8rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      /* ── Success / Error messages ── */
+      .dash-msg {
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius-sm);
+        font-size: 0.8rem;
+        margin-bottom: 1rem;
+        display: none;
+      }
+
+      .dash-msg.success {
+        background: rgba(0,255,100,0.1);
+        border: 1px solid rgba(0,255,100,0.3);
+        color: #00cc66;
+        display: block;
+      }
+
+      .dash-msg.error {
+        background: rgba(255,50,50,0.1);
+        border: 1px solid rgba(255,50,50,0.3);
+        color: #ff5555;
+        display: block;
+      }
+
+      /* ── Discount badge ── */
+      .discount-badge {
+        display: inline-block;
+        background: rgba(204,255,0,0.1);
+        border: 1px solid rgba(204,255,0,0.3);
+        color: var(--accent);
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-left: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <div class="cursor-trail" aria-hidden="true"></div>
+    <div class="cursor-dot" aria-hidden="true"></div>
+
+    <div class="site">
+      <nav class="nav glass">
+        <a href="index.html" class="nav-brand">
+          <span class="nav-brand-mark" aria-hidden="true"></span>
+          TITAN<span class="nav-accent">/</span>ONYX
+        </a>
+        <div class="nav-links">
+          <a href="index.html#training">Training</a>
+          <a href="thelab.html">The Lab</a>
+          <a href="shop.html">Shop</a>
+          <a href="membership.html">Members</a>
+          <a href="contact.html">Contact</a>
+        </div>
+        <div class="nav-actions">
+          <a href="dashboard.html" class="nav-login is-active" id="nav-username">Dashboard</a>
+          <a href="#" class="nav-register" id="nav-logout">Logout</a>
+          <button type="button" class="nav-menu-btn" data-open-menu aria-label="Open menu">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="4" y1="6" x2="20" y2="6" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="18" x2="20" y2="18" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+
+      <div id="mobile-menu" class="mobile-menu" aria-hidden="true">
+        <div>
+          <div class="mobile-menu-top">
+            <span class="mobile-menu-title">TITAN</span>
+            <button type="button" data-close-menu class="p-2" aria-label="Close menu">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-accent">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+          <div class="mobile-menu-links">
+            <a href="index.html#training">Training</a>
+            <a href="thelab.html">The Lab</a>
+            <a href="shop.html">Shop</a>
+            <a href="membership.html">Members</a>
+            <a href="contact.html">Contact</a>
+          </div>
+          <div class="mobile-menu-auth">
+            <a href="dashboard.html" class="mobile-auth-btn">Dashboard</a>
+            <a href="#" class="mobile-auth-btn mobile-auth-btn--accent" id="mobile-logout">Logout</a>
+          </div>
+        </div>
+      </div>
+
+      <main class="page-inner">
+        <div class="dashboard-wrap">
+
+          <!-- Header -->
+          <div class="dashboard-header">
+            <span class="page-kicker">Member Portal</span>
+            <h1 class="dashboard-greeting">
+              WELCOME BACK,<br/>
+              <span id="dash-name">MEMBER</span>
+            </h1>
+            <p class="dashboard-sub" id="dash-email">—</p>
+          </div>
+
+          <!-- Stats Row -->
+          <div class="dash-grid" id="dash-stats">
+            <div class="dash-card">
+              <p class="dash-card-label">Membership</p>
+              <p class="dash-card-value accent" id="stat-plan">—</p>
+              <p class="dash-card-sub" id="stat-plan-sub">Loading...</p>
+            </div>
+            <div class="dash-card">
+              <p class="dash-card-label">Cart Items</p>
+              <p class="dash-card-value" id="stat-cart">—</p>
+              <p class="dash-card-sub">Items ready for checkout</p>
+            </div>
+            <div class="dash-card">
+              <p class="dash-card-label">Total Orders</p>
+              <p class="dash-card-value" id="stat-orders">—</p>
+              <p class="dash-card-sub">All time</p>
+            </div>
+            <div class="dash-card">
+              <p class="dash-card-label">Discount Type</p>
+              <p class="dash-card-value" id="stat-discount">—</p>
+              <p class="dash-card-sub">Applied at checkout</p>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="dash-tabs">
+            <button class="dash-tab is-active" data-tab="cart">Cart</button>
+            <button class="dash-tab" data-tab="orders">Orders</button>
+            <button class="dash-tab" data-tab="membership">Membership</button>
+            <button class="dash-tab" data-tab="settings">Settings</button>
+          </div>
+
+          <!-- CART TAB -->
+          <div class="dash-panel is-active" id="panel-cart">
+            <div id="cart-loading" class="dash-loading">Scanning inventory...</div>
+            <div id="cart-content" style="display:none">
+              <div class="cart-list" id="cart-list"></div>
+              <div class="cart-total-row" id="cart-total-row" style="display:none">
+                <span class="cart-total-label">Estimated Total</span>
+                <span class="cart-total-amount" id="cart-total">₱0.00</span>
+              </div>
+              <div style="margin-top:1.25rem; display:flex; gap:1rem; flex-wrap:wrap;" id="cart-actions" style="display:none">
+                <a href="shop.html" style="
+                  background:transparent;
+                  border:1px solid var(--border);
+                  color:var(--text-main);
+                  padding:0.75rem 1.5rem;
+                  border-radius:6px;
+                  font-size:0.75rem;
+                  font-weight:600;
+                  letter-spacing:0.08em;
+                  text-transform:uppercase;
+                  text-decoration:none;
+                ">Continue Shopping</a>
+                <button id="checkout-btn" style="
+                  background:var(--accent);
+                  color:#000;
+                  border:none;
+                  padding:0.75rem 1.5rem;
+                  border-radius:6px;
+                  font-size:0.75rem;
+                  font-weight:700;
+                  letter-spacing:0.08em;
+                  text-transform:uppercase;
+                  cursor:pointer;
+                ">Checkout →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ORDERS TAB -->
+          <div class="dash-panel" id="panel-orders">
+            <div id="orders-loading" class="dash-loading">Fetching order history...</div>
+            <div id="orders-content" style="display:none">
+              <div class="order-list" id="order-list"></div>
+            </div>
+          </div>
+
+          <!-- MEMBERSHIP TAB -->
+          <div class="dash-panel" id="panel-membership">
+            <div class="membership-card">
+              <div>
+                <span class="membership-plan" id="mem-plan">—</span>
+                <span class="membership-status">Active</span>
+              </div>
+              <div class="membership-detail">
+                <div class="membership-detail-item">
+                  Member Since
+                  <strong id="mem-since">—</strong>
+                </div>
+                <div class="membership-detail-item">
+                  Next Billing
+                  <strong id="mem-next">—</strong>
+                </div>
+                <div class="membership-detail-item">
+                  Discount
+                  <strong id="mem-discount">—</strong>
+                </div>
+                <div class="membership-detail-item">
+                  Role
+                  <strong id="mem-role">—</strong>
+                </div>
+              </div>
+            </div>
+            <p class="dash-section-title">Available Plans</p>
+            <div class="dash-grid">
+              <div class="dash-card" style="border-color:rgba(255,255,255,0.15)">
+                <p class="dash-card-label">Standard</p>
+                <p class="dash-card-value">₱3,500<span style="font-size:0.875rem;font-family:var(--font-sans);font-weight:400;color:var(--text-muted)">/mo</span></p>
+                <p class="dash-card-sub" style="margin-top:0.5rem">Full Facility Access · AI Dashboard · Locker Suite</p>
+                <a href="membership.html" style="display:inline-block;margin-top:1rem;font-size:0.7rem;color:var(--accent);text-decoration:none;letter-spacing:0.08em;text-transform:uppercase;font-weight:600;">View Plan →</a>
+              </div>
+              <div class="dash-card" style="border-color:rgba(204,255,0,0.3);background:rgba(204,255,0,0.03)">
+                <p class="dash-card-label">Elite</p>
+                <p class="dash-card-value accent">₱8,500<span style="font-size:0.875rem;font-family:var(--font-sans);font-weight:400;color:var(--text-muted)">/mo</span></p>
+                <p class="dash-card-sub" style="margin-top:0.5rem">Everything in Standard + Biometric Scanning · Private Suites · Priority Telemetry</p>
+                <a href="membership.html" style="display:inline-block;margin-top:1rem;font-size:0.7rem;color:var(--accent);text-decoration:none;letter-spacing:0.08em;text-transform:uppercase;font-weight:600;">Upgrade →</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- SETTINGS TAB -->
+          <div class="dash-panel" id="panel-settings">
+            <p class="dash-section-title">Profile Settings</p>
+            <div id="settings-msg" class="dash-msg"></div>
+            <form class="settings-form" id="settings-form">
+              <div class="settings-field">
+                <label for="set-name">Full Name</label>
+                <input id="set-name" type="text" placeholder="Your full name" />
+              </div>
+              <div class="settings-field">
+                <label for="set-email">Email Address</label>
+                <input id="set-email" type="email" placeholder="your@email.com" />
+              </div>
+              <div class="settings-field">
+                <label for="set-phone">Phone Number</label>
+                <input id="set-phone" type="tel" placeholder="+63 9XX XXX XXXX" />
+              </div>
+              <div class="settings-field">
+                <label for="set-discount">Discount Type</label>
+                <select id="set-discount">
+                  <option value="NONE">None</option>
+                  <option value="PWD">PWD (20% off)</option>
+                  <option value="SENIOR">Senior Citizen (20% off)</option>
+                </select>
+              </div>
+              <button type="submit" class="settings-save-btn">Save Changes</button>
+            </form>
+
+            <p class="dash-section-title" style="margin-top:2.5rem">Change Password</p>
+            <div id="pw-msg" class="dash-msg"></div>
+            <form class="settings-form" id="password-form">
+              <div class="settings-field">
+                <label for="set-pw-new">New Password</label>
+                <input id="set-pw-new" type="password" placeholder="Min. 6 characters" />
+              </div>
+              <div class="settings-field">
+                <label for="set-pw-confirm">Confirm New Password</label>
+                <input id="set-pw-confirm" type="password" placeholder="Repeat new password" />
+              </div>
+              <button type="submit" class="settings-save-btn">Update Password</button>
+            </form>
+          </div>
+
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <div class="footer-brand-col">
+            <h2 class="footer-brand">TITAN<span class="nav-accent">/</span>ONYX</h2>
+            <p class="footer-copy">The ultimate performance destination for those who refuse to accept common limitations.</p>
+            <div class="footer-socials">
+              <a href="#">Insta</a>
+              <a href="#">Twitt</a>
+              <a href="#">Linke</a>
+            </div>
+          </div>
+          <div class="footer-grid">
+            <div class="footer-col">
+              <p class="footer-heading">System</p>
+              <div class="footer-links">
+                <a href="privacy.html">Privacy</a>
+                <a href="terms.html">Terms</a>
+                <a href="security.html">Security</a>
+              </div>
+            </div>
+            <div class="footer-col">
+              <p class="footer-heading">Research</p>
+              <div class="footer-links">
+                <a href="thelab.html">Science</a>
+                <a href="membership.html">Team</a>
+                <a href="contact.html">Career</a>
+              </div>
+            </div>
+            <div class="footer-col">
+              <p class="footer-heading">Contact (PH)</p>
+              <p class="footer-links footer-links--address">
+                BGC High Ridge Tower, F44<br />
+                Taguig, Manila, PH<br />
+                titan@onyx.lab.ph
+              </p>
+            </div>
+          </div>
+        </div>
+        <p class="footer-legal">Obsidian Protocol Enabled © 2026 | TITAN ONYX PH</p>
+      </footer>
+    </div>
+
+    <script src="js/site.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/dashboard.js"></script>
+  </body>
+</html>
