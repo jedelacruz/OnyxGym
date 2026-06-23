@@ -13,58 +13,8 @@
     <div class="cursor-trail" aria-hidden="true"></div>
     <div class="cursor-dot" aria-hidden="true"></div>
 
-    <div class="site" data-shop-page>
-      <nav class="nav glass">
-        <a href="index.html" class="nav-brand">
-          <span class="nav-brand-mark" aria-hidden="true"></span>
-          TITAN<span class="nav-accent">/</span>ONYX
-        </a>
-        <div class="nav-links">
-          <a href="index.html#training">Training</a>
-          <a href="thelab.html">The Lab</a>
-          <a href="shop.html" class="is-active">Shop</a>
-          <a href="membership.html">Members</a>
-          <a href="contact.html">Contact</a>
-        </div>
-        <div class="nav-actions">
-          
-          <a href="login.html" class="nav-login">Login</a>
-          <a href="register.html" class="nav-register">Register</a>
-          <button type="button" class="nav-menu-btn" data-open-menu aria-label="Open menu">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <line x1="4" y1="6" x2="20" y2="6" />
-              <line x1="4" y1="12" x2="20" y2="12" />
-              <line x1="4" y1="18" x2="20" y2="18" />
-            </svg>
-          </button>
-        </div>
-      </nav>
-
-      <div id="mobile-menu" class="mobile-menu" aria-hidden="true">
-        <div>
-          <div class="mobile-menu-top">
-            <span class="mobile-menu-title">TITAN</span>
-            <button type="button" data-close-menu class="p-2" aria-label="Close menu">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-accent">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-          </div>
-          <div class="mobile-menu-links">
-            <a href="index.html#training">Training</a>
-            <a href="thelab.html">The Lab</a>
-            <a href="shop.html">Shop</a>
-            <a href="membership.html">Members</a>
-            <a href="contact.html">Contact</a>
-          </div>
-          <div class="mobile-menu-auth">
-            <a href="login.html" class="mobile-auth-btn">Login</a>
-            <a href="register.html" class="mobile-auth-btn mobile-auth-btn--accent">Register</a>
-          </div>
-        </div>
-        
-      </div>
+    <div class="site" data-shop-page data-shop-api>
+      <div id="main-nav"></div>
 
       <main class="page-inner">
         <section class="section-padding shop-intro">
@@ -97,148 +47,8 @@
         </section>
 
         <section class="section-padding section--flush-top shop-products">
-          <div class="shop-grid">
-            <article class="shop-card" data-product-id="adjustable_dumbell" data-title="Adjustable Dumbbell" data-category="Strength">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/equipments/adjustable_dumbell/HZ23_ADJ-DUMBBELL_hero_1_500x.png" loading="lazy" decoding="async" alt="Adjustable Dumbbell" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Strength</p>
-                  <h3 class="shop-card-title">Adjustable Dumbbell</h3>
-                </div>
-                <p class="shop-card-price">₱9,800</p>
-              </div>
-            </article>
-            <article class="shop-card" data-product-id="ascent_trainer" data-title="Ascent Trainer" data-category="Cardio">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/equipments/ascent_trainer/MXR24_A50-04-XIR-02_ascent_hero_500x.jpg" loading="lazy" decoding="async" alt="Ascent Trainer" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Cardio</p>
-                  <h3 class="shop-card-title">Ascent Trainer</h3>
-                </div>
-                <p class="shop-card-price">₱158,000</p>
-              </div>
-            </article>
-            <article class="shop-card" data-product-id="foldable_bench" data-title="Foldable Bench" data-category="Strength">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/equipments/foldable_bench/HZ24_HBN30_foldable_bench_detail_3Q_500x.png" loading="lazy" decoding="async" alt="Foldable Bench" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Strength</p>
-                  <h3 class="shop-card-title">Foldable Bench</h3>
-                </div>
-                <p class="shop-card-price">₱12,800</p>
-              </div>
-            </article>
-            <article class="shop-card" data-product-id="half_rack" data-title="Half Rack" data-category="Strength">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/equipments/half_rack/HZ24_HHR50_half_rack_detail_3Q_500x.jpg" loading="lazy" decoding="async" alt="Half Rack" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Strength</p>
-                  <h3 class="shop-card-title">Half Rack</h3>
-                </div>
-                <p class="shop-card-price">₱68,000</p>
-              </div>
-            </article>
-            <article class="shop-card" data-product-id="indoor_cycle" data-title="Indoor Cycle" data-category="Cardio">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/equipments/indoor_cycle/GR7_3_a2d59c3a-746e-45e6-9237-f40f6802ce2d_500x.jpg" loading="lazy" decoding="async" alt="Indoor Cycle" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Cardio</p>
-                  <h3 class="shop-card-title">Indoor Cycle</h3>
-                </div>
-                <p class="shop-card-price">₱74,000</p>
-              </div>
-            </article>
-            <article class="shop-card" data-product-id="rowers" data-title="Rowers" data-category="Cardio">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/equipments/rowers/Oxford6_10_500x.jpg" loading="lazy" decoding="async" alt="Rowers" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Cardio</p>
-                  <h3 class="shop-card-title">Rowers</h3>
-                </div>
-                <p class="shop-card-price">₱48,000</p>
-              </div>
-            </article>
-            <article class="shop-card" data-product-id="treadmill" data-title="Treadmill" data-category="Cardio">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/equipments/treadmill/HZ21_7.0AT_studio_hero1_500x.jpg" loading="lazy" decoding="async" alt="Treadmill" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Cardio</p>
-                  <h3 class="shop-card-title">Treadmill</h3>
-                </div>
-                <p class="shop-card-price">₱85,000</p>
-              </div>
-            </article>
-            <article class="shop-card" data-product-id="creatine" data-title="Creatine Monohydrate" data-category="Supplements">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/supplements/shop_creatine.png" loading="lazy" decoding="async" alt="Creatine Monohydrate" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Supplements</p>
-                  <h3 class="shop-card-title">Creatine Monohydrate</h3>
-                </div>
-                <p class="shop-card-price">₱2,300</p>
-              </div>
-            </article>
-            <article class="shop-card" data-product-id="mass_gainer" data-title="Hyper Mass" data-category="Supplements">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/supplements/shop_massgainer.png" loading="lazy" decoding="async" alt="Hyper Mass" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Supplements</p>
-                  <h3 class="shop-card-title">Hyper Mass</h3>
-                </div>
-                <p class="shop-card-price">₱4,500</p>
-              </div>
-            </article>
-            <article class="shop-card" data-product-id="whey_protein" data-title="Hydro Whey Zero" data-category="Supplements">
-              <div class="shop-card-media">
-                <img src="assets/images/shop/supplements/shop_wheyprotein.png" loading="lazy" decoding="async" alt="Hydro Whey Zero" referrerpolicy="no-referrer" />
-                <div class="shop-card-overlay"></div>
-                <button type="button" class="shop-card-btn">View Product</button>
-              </div>
-              <div class="shop-card-meta">
-                <div>
-                  <p class="shop-card-cat">Supplements</p>
-                  <h3 class="shop-card-title">Hydro Whey Zero</h3>
-                </div>
-                <p class="shop-card-price">₱3,450</p>
-              </div>
-            </article>
-          </div>
+          <div id="shop-loading" style="text-align:center;padding:3rem 1rem;color:var(--text-muted);font-size:0.8rem;letter-spacing:0.08em;text-transform:uppercase;">Syncing inventory...</div>
+          <div class="shop-grid" id="shop-grid"></div>
 
           <div class="shop-modal" aria-hidden="true" data-shop-modal>
             <div class="shop-modal-backdrop" data-shop-modal-backdrop></div>
@@ -262,7 +72,7 @@
                   <p class="page-desc shop-preview-text" data-shop-modal-text></p>
                   <div class="shop-preview-specs" data-shop-modal-specs></div>
                   <div class="shop-modal-actions">
-                    <button type="button" class="shop-modal-buy">Buy Now</button>
+                    <button type="button" class="shop-modal-buy">Add to Cart</button>
                   </div>
                 </div>
               </div>
@@ -322,8 +132,9 @@
       </footer>
     </div>
 
-    <script src="js/site.js"></script>
+        <script src="js/site.js"></script>
     <script src="js/api.js"></script>
-<script src="js/shop.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/shop.js"></script>
   </body>
 </html>

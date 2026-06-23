@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // If already logged in, redirect
   if (isLoggedIn()) {
-    window.location.href = 'dashboard.html';
+    window.location.href = isAdmin() ? 'admin.html' : (getRedirect() || 'dashboard.html');
     return;
   }
 
@@ -34,7 +34,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.role === 'ADMIN') {
         window.location.href = 'admin.html';
       } else {
-        window.location.href = 'shop.html';
+        window.location.href = getRedirect() || 'dashboard.html';
       }
 
     } catch (err) {
@@ -43,6 +43,13 @@ document.addEventListener('DOMContentLoaded', () => {
       submitBtn.disabled = false;
     }
   });
+
+  function getRedirect() {
+    const params = new URLSearchParams(window.location.search);
+    const target = params.get('redirect');
+    if (!target || target.includes('://') || target.startsWith('//')) return null;
+    return target;
+  }
 
   function showError(form, msg) {
     let el = form.querySelector('.form-error');

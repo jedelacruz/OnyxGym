@@ -7,6 +7,7 @@
     <meta name="color-scheme" content="dark" />
     <title>Membership — TITAN / ONYX</title>
     <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/member.css" />
   </head>
   <body>
     <div class="scroll-progress" aria-hidden="true"></div>
@@ -14,59 +15,79 @@
     <div class="cursor-dot" aria-hidden="true"></div>
 
     <div class="site">
-      <nav class="nav glass">
-        <a href="index.html" class="nav-brand">
-          <span class="nav-brand-mark" aria-hidden="true"></span>
-          TITAN<span class="nav-accent">/</span>ONYX
-        </a>
-        <div class="nav-links">
-          <a href="index.html#training">Training</a>
-          <a href="thelab.html">The Lab</a>
-          <a href="shop.html">Shop</a>
-          <a href="membership.html" class="is-active">Members</a>
-          <a href="contact.html">Contact</a>
-        </div>
-        <div class="nav-actions">
-          
-          <a href="login.html" class="nav-login">Login</a>
-          <a href="register.html" class="nav-register">Register</a>
-          <button type="button" class="nav-menu-btn" data-open-menu aria-label="Open menu">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <line x1="4" y1="6" x2="20" y2="6" />
-              <line x1="4" y1="12" x2="20" y2="12" />
-              <line x1="4" y1="18" x2="20" y2="18" />
-            </svg>
-          </button>
-        </div>
-      </nav>
-
-      <div id="mobile-menu" class="mobile-menu" aria-hidden="true">
-        <div>
-          <div class="mobile-menu-top">
-            <span class="mobile-menu-title">TITAN</span>
-            <button type="button" data-close-menu class="p-2" aria-label="Close menu">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-accent">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-          </div>
-          <div class="mobile-menu-links">
-            <a href="index.html#training">Training</a>
-            <a href="thelab.html">The Lab</a>
-            <a href="shop.html">Shop</a>
-            <a href="membership.html">Members</a>
-            <a href="contact.html">Contact</a>
-          </div>
-          <div class="mobile-menu-auth">
-            <a href="login.html" class="mobile-auth-btn">Login</a>
-            <a href="register.html" class="mobile-auth-btn mobile-auth-btn--accent">Register</a>
-          </div>
-        </div>
-       
-      </div>
+      <div id="main-nav"></div>
 
       <main class="page-inner">
+        <!-- Member view (logged-in customers) -->
+        <div id="membership-member-view" style="display:none">
+          <section class="section-padding page-hero text-center">
+            <div class="page-intro text-center">
+              <span class="page-kicker">Member Portal</span>
+              <h1 class="page-title">MY<br />MEMBERSHIP</h1>
+              <p class="uppercase-wide text-muted">Your current protocol, access rights, and upgrade options.</p>
+            </div>
+          </section>
+
+          <div class="mem-page-wrap">
+            <div id="mem-msg" class="member-msg"></div>
+
+            <!-- No active plan -->
+            <div id="mem-no-plan" class="member-empty-cta" style="display:none">
+              <h2>No Active Membership</h2>
+              <p>You haven't activated a plan yet. Choose a tier below to join the Circle.</p>
+            </div>
+
+            <!-- Current plan -->
+            <div id="mem-current-section" style="display:none">
+              <p class="mem-section-label">Current Plan</p>
+              <div class="mem-current-card" id="mem-current-card">
+                <div class="mem-plan-header">
+                  <div>
+                    <p class="mem-plan-name" id="mem-current-name">—</p>
+                    <p class="mem-plan-price" id="mem-current-price">—</p>
+                  </div>
+                  <span class="member-badge member-badge--active" id="mem-current-badge">Active</span>
+                </div>
+                <div class="mem-plan-meta">
+                  <div class="mem-plan-meta-item">
+                    <label>Status</label>
+                    <p id="mem-current-status">—</p>
+                  </div>
+                  <div class="mem-plan-meta-item">
+                    <label>Member Since</label>
+                    <p id="mem-current-since">—</p>
+                  </div>
+                  <div class="mem-plan-meta-item">
+                    <label>Renewal Date</label>
+                    <p id="mem-current-expiry">—</p>
+                  </div>
+                  <div class="mem-plan-meta-item">
+                    <label>Days Remaining</label>
+                    <p id="mem-current-days">—</p>
+                  </div>
+                  <div class="mem-plan-meta-item">
+                    <label>Monthly Cost</label>
+                    <p id="mem-current-cost">—</p>
+                  </div>
+                </div>
+                <p class="mem-access-title">Your Access</p>
+                <ul class="mem-access-list" id="mem-current-access"></ul>
+                <div id="mem-renew-wrap" style="display:none;margin-top:1.5rem">
+                  <button type="button" class="member-btn" id="mem-renew-btn">Renew Membership</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Other plan / upgrade -->
+            <div id="mem-other-section" style="display:none">
+              <p class="mem-section-label" id="mem-other-label">Other Plan</p>
+              <div class="mem-plans-grid" id="mem-other-grid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Guest view (not logged in) -->
+        <div id="membership-guest-view">
         <section class="section-padding page-hero text-center">
           <div class="page-intro text-center">
             <span class="page-kicker">Protocol Selection</span>
@@ -88,7 +109,7 @@
               </div>
               <div class="compare-head-tier elite">
                 <p class="compare-tier-name">ELITE</p>
-                <p class="compare-tier-price uppercase-wide text-muted">₱8,500/MO</p>
+                <p class="compare-tier-price uppercase-wide text-muted">₱15,000/MO</p>
               </div>
             </div>
             <div>
@@ -145,6 +166,7 @@
           </div>
           </div>
         </section>
+        </div><!-- /membership-guest-view -->
 
         <section class="section-padding faq-section">
           <div class="faq-wrap">
@@ -246,6 +268,8 @@
 
     <script src="js/site.js"></script>
     <script src="js/api.js"></script>
-<script src="js/membership.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/member-common.js"></script>
+    <script src="js/membership.js"></script>
   </body>
 </html>

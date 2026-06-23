@@ -108,7 +108,9 @@
   });
 
   var shopRoot = document.querySelector("[data-shop-page]");
-  if (shopRoot) {
+  if (shopRoot && shopRoot.hasAttribute("data-shop-api")) {
+    // Product grid, modal, and filters are driven by shop.js + API
+  } else if (shopRoot) {
     var cards = shopRoot.querySelectorAll(".shop-card");
     var catButtons = shopRoot.querySelectorAll("[data-shop-cat]");
     var searchInput = shopRoot.querySelector("[data-shop-search]");
