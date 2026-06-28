@@ -8,7 +8,10 @@ const ADMIN_PAGES = [
   { href: 'admin-inventory.html', label: 'Inventory', icon: '📦' },
   { href: 'admin-customers.html', label: 'Customers', icon: '👥' },
   { href: 'admin-orders.html', label: 'Orders', icon: '🛒' },
+  { href: 'admin-refunds.html', label: 'Refunds', icon: '↩️' },
+  { href: 'admin-reports.html', label: 'Facility Reports', icon: '🛠️' },
   { href: 'admin-audit.html', label: 'Audit Logs', icon: '📋' },
+  { href: 'admin-recycle-bin.html', label: 'Recycle Bin', icon: '🗑️' },
   { href: 'admin-profile.html', label: 'Admin Account', icon: '👤' }
 ];
 

@@ -67,7 +67,7 @@
               </a>
               <a href="admin-profile.html" class="admin-quick-card">
                 <h3>Admin Account</h3>
-                <p>Manage admin profiles, staff access, and permissions.</p>
+                <p>Manage admin profiles and staff accounts.</p>
               </a>
             </div>
           </div>
@@ -103,14 +103,13 @@
       document.addEventListener('DOMContentLoaded', async () => {
         if (!requireAdmin()) return;
         try {
-          const [products, users, orders] = await Promise.all([
-            getProducts().catch(() => []),
-            getAllUsers().catch(() => []),
+          const [products, customers, orders] = await Promise.all([
+            getAllProductsAdmin().catch(() => []),
+            getCustomers().catch(() => []),
             getAllOrders().catch(() => [])
           ]);
           document.getElementById('stat-products').textContent = products.length;
-          document.getElementById('stat-customers').textContent =
-            users.filter(u => u.role === 'CUSTOMER').length;
+          document.getElementById('stat-customers').textContent = customers.length;
           document.getElementById('stat-orders').textContent = orders.length;
           document.getElementById('stat-pending').textContent =
             orders.filter(o => o.status === 'PENDING').length;

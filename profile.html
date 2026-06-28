@@ -29,6 +29,30 @@
           <div id="profile-loading" class="member-msg" style="display:block;color:var(--text-muted);background:transparent;border:none">Loading profile...</div>
           <div id="profile-content" style="display:none">
             <div class="member-profile-grid" id="profile-grid"></div>
+
+            <div class="member-section-header" style="margin-top:2.5rem">
+              <p class="member-section-title" style="margin:0">My Orders</p>
+            </div>
+            <div id="profile-orders-loading" style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1rem">Loading orders...</div>
+            <div class="order-table-wrap" id="profile-orders-wrap" style="display:none">
+              <table class="order-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Shipping</th>
+                    <th>Total</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="profile-orders-tbody"></tbody>
+              </table>
+            </div>
+            <div id="profile-orders-empty" class="shop-empty-state" style="display:none">
+              <p>No orders yet.</p>
+              <a href="shop.html" class="member-btn" style="margin-top:1rem">Start Shopping</a>
+            </div>
           </div>
         </div>
       </main>

@@ -21,26 +21,20 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function initAddForm(form) {
-  const permContainer = document.getElementById('admin-permissions');
-  renderPermissionToggles(permContainer, { ...STAFF_DEFAULT_PERMISSIONS });
-
   form.addEventListener('submit', async e => {
     e.preventDefault();
     const msg = document.getElementById('form-msg');
     const name = document.getElementById('admin-name').value.trim();
-    const roleTitle = document.getElementById('admin-role-title').value.trim();
     const email = document.getElementById('admin-email').value.trim();
     const password = document.getElementById('admin-password').value;
-    const permissions = readPermissionsFromForm(document.getElementById('admin-permissions'));
 
     try {
-      const created = await createAdminAccount({
+      await createAdminAccount({
         fullName: name,
         email,
         password,
         phone: ''
       });
-      saveAdminMeta(created.id, { roleTitle, permissions });
       showMsg(msg, 'Admin account created.', 'success');
       setTimeout(() => { window.location.href = 'admin-profile.html'; }, 800);
     } catch (err) {
@@ -68,18 +62,14 @@ async function initEditForm(form) {
       throw new Error('User is not an admin.');
     }
 
-    const meta = getAdminMeta(user.id);
     document.getElementById('admin-id').value = user.id;
     document.getElementById('admin-name').value = user.fullName;
-    document.getElementById('admin-role-title').value = meta.roleTitle;
     document.getElementById('admin-email').value = user.email;
 
     const breadcrumb = document.getElementById('edit-breadcrumb');
     if (breadcrumb) {
       breadcrumb.innerHTML = `Admin / Profile / <span>${escHtml(user.fullName.split(' ')[0])}</span> / <span>Edit</span>`;
     }
-
-    renderPermissionToggles(document.getElementById('admin-permissions'), meta.permissions);
 
     loading.style.display = 'none';
     form.style.display = 'flex';
@@ -105,12 +95,9 @@ async function handleEditSubmit(e, existing) {
     discountType: existing.discountType || 'NONE',
     password: password || existing.password
   };
-  const roleTitle = document.getElementById('admin-role-title').value.trim();
-  const permissions = readPermissionsFromForm(document.getElementById('admin-permissions'));
 
   try {
     await updateUser(id, data);
-    saveAdminMeta(id, { roleTitle, permissions });
     showMsg(msg, 'Admin updated successfully.', 'success');
     setTimeout(() => { window.location.href = 'admin-profile.html'; }, 800);
   } catch (err) {

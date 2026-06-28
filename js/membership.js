@@ -151,25 +151,74 @@ function buildPlanCard(planId, currentPlanId) {
         data-plan-select="${planId}"
         data-is-upgrade="${isUpgrade}"
         data-is-downgrade="${isDowngrade}"
-        ${btnDisabled ? 'disabled' : ''}>${btnLabel}</button>
-      ${isDowngrade ? '<p style="font-size:0.7rem;color:var(--text-muted);margin:0.75rem 0 0;text-align:center">Downgrades require 30-day notice before next billing cycle.</p>' : ''}
+        ${btnDisabled ? 'disabled' : ''}
+        id="plan-btn-${planId}">${btnLabel}</button>
+      ${isDowngrade ? '<p style="font-size:0.7rem;color:var(--text-muted);margin:0.75rem 0 0;text-align:center" id="downgrade-notice">Downgrades require 30-day notice before next billing cycle.</p>' : ''}
     </div>`;
 }
 
 function bindPlanCardButtons(currentPlanId) {
+  const user = getUser();
+  // Restore submitted state if already requested
+  if (user) {
+    const reqKey = `onyx_downgrade_req_${user.id}`;
+    if (localStorage.getItem(reqKey)) {
+      const btn = document.querySelector('[data-is-downgrade="true"]');
+      if (btn) { btn.disabled = true; btn.textContent = 'Request Submitted'; }
+    }
+  }
   document.querySelectorAll('[data-plan-select]').forEach(btn => {
     btn.addEventListener('click', () => {
       const planId = btn.dataset.planSelect;
       if (btn.dataset.isUpgrade === 'true') {
         openUpgradeModal(planId);
       } else if (btn.dataset.isDowngrade === 'true') {
-        showMemberMsg(document.getElementById('mem-msg'),
-          'Downgrade requests are processed at the end of your billing cycle. Contact support to proceed.', 'success');
+        handleDowngradeRequest(btn, currentPlanId, planId);
       } else {
         handlePlanSelect(planId);
       }
     });
   });
+}
+
+function handleDowngradeRequest(btn, fromPlanId, toPlanId) {
+  const user = getUser();
+  if (!user) { showLoginPrompt(); return; }
+
+  // Check if already requested
+  const reqKey = `onyx_downgrade_req_${user.id}`;
+  const existing = localStorage.getItem(reqKey);
+  if (existing) {
+    showMemberMsg(document.getElementById('mem-msg'),
+      'You already have a pending downgrade request. Our team will contact you before your next billing cycle.', 'success');
+    return;
+  }
+
+  // Store the request locally and log it
+  const request = {
+    userId: user.id,
+    fromPlan: fromPlanId,
+    toPlan: toPlanId,
+    requestedAt: new Date().toISOString(),
+    status: 'PENDING'
+  };
+  localStorage.setItem(reqKey, JSON.stringify(request));
+
+  // Log to backend audit (best-effort)
+  apiFetch('/audit-logs', {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'DOWNGRADE_REQUEST',
+      description: `Member #${user.id} (${user.fullName}) requested downgrade from ${fromPlanId} to ${toPlanId}`
+    })
+  }).catch(() => {});
+
+  // Update button state
+  btn.disabled = true;
+  btn.textContent = 'Request Submitted';
+
+  showMemberMsg(document.getElementById('mem-msg'),
+    'Downgrade request submitted! Our team will process it before your next billing cycle. You\'ll keep your current benefits until then.', 'success');
 }
 
 function openUpgradeModal(planId) {

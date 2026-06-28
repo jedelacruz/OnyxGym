@@ -69,6 +69,17 @@
   box-sizing: border-box;
 }
 
+/* Site-wide safety net: keep every dropdown dark-themed by default
+   so option text never renders white-on-white regardless of OS/browser theme. */
+select {
+  color-scheme: dark;
+}
+
+select option {
+  background: #1a1a1a;
+  color: #f0f0f0;
+}
+
 html {
   width: 100%;
   overflow-x: hidden;
@@ -2520,7 +2531,8 @@ html.js-reveal .shop-card.stagger-item:not(.is-visible):not(.is-hidden) {
 }
 
 .form-field input,
-.form-field textarea {
+.form-field textarea,
+.form-field select {
   width: 100%;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -2531,9 +2543,21 @@ html.js-reveal .shop-card.stagger-item:not(.is-visible):not(.is-hidden) {
   line-height: var(--leading-snug);
 }
 .form-field input:focus,
-.form-field textarea:focus {
+.form-field textarea:focus,
+.form-field select:focus {
   outline: none;
   border-color: var(--accent);
+}
+
+.form-field select {
+  color: var(--text-main, #f0f0f0);
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.form-field select option {
+  background: #1a1a1a;
+  color: #f0f0f0;
 }
 
 .form-field textarea {

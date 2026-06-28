@@ -2,6 +2,13 @@
 // ONYX GYM — Order Confirmed
 // ============================================
 
+const PAYMENT_LABELS = {
+  CREDIT_CARD: 'Credit / Debit Card',
+  GCASH: 'GCash',
+  COD: 'Cash on Delivery',
+  BANK_TRANSFER: 'Bank Transfer'
+};
+
 document.addEventListener('DOMContentLoaded', async () => {
   if (!requireMember()) return;
 
@@ -17,26 +24,42 @@ document.addEventListener('DOMContentLoaded', async () => {
   const content = document.getElementById('confirmed-content');
 
   try {
+    let details = null;
+    try {
+      details = await getOrderDetails(orderId);
+    } catch {
+      details = null;
+    }
+
     const orders = await getMyOrders();
     const order = orders.find(o => String(o.id) === String(orderId));
 
-    if (!order && !snapshot) {
+    if (!order && !snapshot && !details) {
       loading.textContent = 'Order not found.';
       return;
     }
 
     document.getElementById('conf-order-id').textContent = '#' + orderId;
     document.getElementById('conf-total').textContent = formatMoney(
-      order?.totalAmount ?? snapshot?.totals?.totalAmount ?? 0
+      details?.totalAmount ?? order?.totalAmount ?? snapshot?.totals?.totalAmount ?? 0
     );
-    document.getElementById('conf-status').innerHTML = order
-      ? `<span class="order-status-badge status-${order.status}">${order.status}</span>`
-      : 'PENDING';
 
-    if (snapshot?.shipping) {
-      const s = snapshot.shipping;
-      document.getElementById('conf-address').textContent =
-        `${s.firstName} ${s.lastName}\n${s.address}\n${s.city}, ${s.province} ${s.zip}\n${s.phone}`;
+    const status = details?.status ?? order?.status ?? 'PENDING';
+    document.getElementById('conf-status').innerHTML =
+      `<span class="order-status-badge status-${status}">${status}</span>`;
+
+    const shipping = details?.shipping ?? snapshot?.shipping;
+    if (shipping) {
+      document.getElementById('conf-address').textContent = formatAddressBlock(shipping);
+    }
+
+    const payment = details?.payment ?? snapshot?.payment;
+    if (payment) {
+      const methodKey = payment.method || payment.paymentMethod;
+      document.getElementById('conf-payment-method').textContent =
+        PAYMENT_LABELS[methodKey] || methodKey || '—';
+      document.getElementById('conf-payment-detail').textContent =
+        payment.description || payment.method || '—';
     }
 
     const delivery = snapshot?.estimatedDelivery || getEstimatedDelivery().toISOString();
@@ -50,3 +73,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     loading.textContent = 'Failed to load order.';
   }
 });
+
+function formatAddressBlock(address) {
+  const name = [address.firstName, address.lastName].filter(Boolean).join(' ')
+    || address.fullName || '';
+  return `${name}\n${address.address}\n${address.city}, ${address.province} ${address.zip}\n${address.phone}`;
+}

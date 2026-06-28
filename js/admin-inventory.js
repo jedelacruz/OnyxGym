@@ -18,7 +18,7 @@ async function loadProducts() {
   const wrap = document.getElementById('inventory-table-wrap');
 
   try {
-    allProducts = await getProducts();
+    allProducts = await getAllProductsAdmin();
     loading.style.display = 'none';
     wrap.style.display = 'block';
     renderProducts();
@@ -118,11 +118,12 @@ async function handleProductSubmit(e) {
 }
 
 async function removeProduct(id, name) {
-  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  if (!confirm(`Archive and delete "${name}"? The item will be moved to the Recycle Bin first.`)) return;
   const msg = document.getElementById('inventory-msg');
   try {
-    await deleteProduct(id);
-    showMsg(msg, 'Product deleted.', 'success');
+    const product = allProducts.find(p => p.id === id);
+    await deleteProductSafe(id, product || { id, name });
+    showMsg(msg, `"${name}" moved to Recycle Bin and deleted.`, 'success');
     await loadProducts();
   } catch (err) {
     showMsg(msg, 'Failed to delete product. ' + (err.message || ''), 'error');

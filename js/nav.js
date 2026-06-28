@@ -173,7 +173,7 @@
   document.querySelector('[data-open-menu]')?.addEventListener('click', () => { if(mobileMenu){ mobileMenu.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden'; }});
   document.querySelector('[data-close-menu]')?.addEventListener('click', () => { if(mobileMenu){ mobileMenu.setAttribute('aria-hidden','true'); document.body.style.overflow=''; }});
 
-  // ── Cart count (local mirror — backend GET cart JSON is broken) ──
+  // ── Cart count (synced from backend on load) ──
   function loadCartCount() {
     refreshNavCartCount();
   }

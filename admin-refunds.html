@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark" />
+    <title>Refunds — Admin — TITAN / ONYX</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/admin.css" />
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <div class="cursor-trail" aria-hidden="true"></div>
+    <div class="cursor-dot" aria-hidden="true"></div>
+
+    <div class="site">
+      <div id="main-nav"></div>
+
+      <main class="page-inner">
+        <div class="admin-layout">
+          <aside id="admin-sidebar" class="admin-sidebar"></aside>
+
+          <div class="admin-main">
+            <header class="admin-header">
+              <span class="page-kicker">Admin / Refunds</span>
+              <h1 class="admin-title">REFUND REQUESTS</h1>
+              <p class="admin-desc">Review, approve, or reject member refund requests.</p>
+            </header>
+
+            <div class="admin-toolbar">
+              <!-- Filter pills -->
+              <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+                <button class="admin-btn refund-filter-btn is-active" data-filter="all">All</button>
+                <button class="admin-btn refund-filter-btn" data-filter="PENDING">Pending</button>
+                <button class="admin-btn refund-filter-btn" data-filter="APPROVED">Approved</button>
+                <button class="admin-btn refund-filter-btn" data-filter="REJECTED">Rejected</button>
+              </div>
+              <button type="button" class="admin-btn admin-btn--ghost" id="btn-refresh-refunds">Refresh</button>
+            </div>
+
+            <div id="refunds-msg" class="admin-msg"></div>
+
+            <div id="refunds-empty" style="display:none;text-align:center;padding:3rem 1rem;color:var(--text-muted)">
+              <p style="font-size:1.5rem;margin:0 0 0.5rem">↩️</p>
+              <p style="margin:0;font-size:0.875rem">No refund requests found.</p>
+            </div>
+
+            <div id="refunds-list" style="display:flex;flex-direction:column;gap:0.75rem"></div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <div class="footer-brand-col">
+            <h2 class="footer-brand">TITAN<span class="nav-accent">/</span>ONYX</h2>
+            <p class="footer-copy">The ultimate performance destination for those who refuse to accept common limitations.</p>
+          </div>
+        </div>
+        <p class="footer-legal">Obsidian Protocol Enabled © 2026 | TITAN ONYX PH</p>
+      </footer>
+    </div>
+
+    <!-- Resolve Modal -->
+    <div class="admin-modal-overlay" id="refund-resolve-modal">
+      <div class="admin-modal" style="max-width:480px">
+        <div class="admin-modal-header">
+          <h2 id="resolve-modal-title">Resolve Refund</h2>
+          <button type="button" class="admin-modal-close" data-close-modal="refund-resolve-modal" aria-label="Close">✕</button>
+        </div>
+        <div class="admin-modal-body">
+          <input type="hidden" id="resolve-refund-id" />
+          <input type="hidden" id="resolve-action" />
+
+          <div style="margin-bottom:1rem">
+            <p style="margin:0 0 0.25rem;font-size:0.8rem;color:var(--text-muted)">Refund for</p>
+            <p id="resolve-summary" style="margin:0;font-weight:700;font-size:0.9rem"></p>
+          </div>
+
+          <div class="admin-field">
+            <label for="resolve-note">Admin Note <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+            <textarea id="resolve-note" rows="3" placeholder="Add a note to the member about this decision…"></textarea>
+          </div>
+
+          <div id="resolve-msg" class="admin-msg" style="margin-top:0.5rem"></div>
+        </div>
+        <div class="admin-modal-footer">
+          <button type="button" class="admin-btn admin-btn--ghost" data-close-modal="refund-resolve-modal">Cancel</button>
+          <button type="button" id="btn-confirm-resolve" class="admin-btn">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/site.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/admin-profile-common.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/admin-refunds.js"></script>
+  </body>
+</html>

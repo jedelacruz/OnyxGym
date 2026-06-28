@@ -25,7 +25,7 @@
             <header class="admin-header">
               <span class="page-kicker">Admin / Customers</span>
               <h1 class="admin-title">CUSTOMER MANAGEMENT</h1>
-              <p class="admin-desc">Create, edit, and remove user accounts.</p>
+              <p class="admin-desc">Create, edit, and remove customer accounts.</p>
             </header>
 
             <div id="customers-msg" class="admin-msg"></div>
@@ -44,7 +44,6 @@
                     <th>Name</th>
                     <th>Email</th>
                     <th>Phone</th>
-                    <th>Role</th>
                     <th>Discount</th>
                     <th>Joined</th>
                     <th>Actions</th>
@@ -93,22 +92,13 @@
             <label for="customer-password">Password</label>
             <input type="password" id="customer-password" minlength="6" placeholder="Min. 6 characters" />
           </div>
-          <div class="admin-field-row">
-            <div class="admin-field">
-              <label for="customer-role">Role</label>
-              <select id="customer-role">
-                <option value="CUSTOMER">Customer</option>
-                <option value="ADMIN">Admin</option>
-              </select>
-            </div>
-            <div class="admin-field">
-              <label for="customer-discount">Discount Type</label>
-              <select id="customer-discount">
-                <option value="NONE">None</option>
-                <option value="PWD">PWD (20%)</option>
-                <option value="SENIOR">Senior (20%)</option>
-              </select>
-            </div>
+          <div class="admin-field">
+            <label for="customer-discount">Discount Type</label>
+            <select id="customer-discount">
+              <option value="NONE">None</option>
+              <option value="PWD">PWD (20%)</option>
+              <option value="SENIOR">Senior (20%)</option>
+            </select>
           </div>
           <div class="admin-form-actions">
             <button type="button" class="admin-btn admin-btn--ghost" data-close-modal="customer-modal">Cancel</button>

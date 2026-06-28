@@ -2,7 +2,7 @@
 // ONYX GYM — Admin Customers (CRUD Users)
 // ============================================
 
-let allUsers = [];
+let allCustomers = [];
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!requireAdmin()) return;
@@ -18,7 +18,7 @@ async function loadCustomers() {
   const wrap = document.getElementById('customers-table-wrap');
 
   try {
-    allUsers = await getAllUsers();
+    allCustomers = await getCustomers();
     loading.style.display = 'none';
     wrap.style.display = 'block';
     renderCustomers();
@@ -33,34 +33,27 @@ function renderCustomers(query = '') {
   const tbody = document.getElementById('customers-tbody');
   const q = query.toLowerCase().trim();
   const filtered = q
-    ? allUsers.filter(u =>
+    ? allCustomers.filter(u =>
         u.fullName.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q))
-    : allUsers;
+    : allCustomers;
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="admin-empty">No customers found.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" class="admin-empty">No customers found.</td></tr>`;
     return;
   }
-
-  const currentUser = getUser();
 
   tbody.innerHTML = filtered.map(u => `
     <tr>
       <td><strong>${escHtml(u.fullName)}</strong></td>
       <td>${escHtml(u.email)}</td>
       <td>${escHtml(u.phone || '—')}</td>
-      <td>
-        <span class="admin-badge ${u.role === 'ADMIN' ? 'admin-badge--admin' : 'admin-badge--customer'}">
-          ${u.role}
-        </span>
-      </td>
       <td>${escHtml(u.discountType || 'NONE')}</td>
       <td>${formatDate(u.createdAt).split(',')[0]}</td>
       <td>
         <div class="admin-table-actions">
           <button class="admin-btn admin-btn--ghost admin-btn--sm" onclick="editCustomer(${u.id})">Edit</button>
-          ${u.id !== currentUser.id ? `<button class="admin-btn admin-btn--danger admin-btn--sm" onclick="removeCustomer(${u.id}, '${escJs(u.fullName)}')">Delete</button>` : ''}
+          <button class="admin-btn admin-btn--danger admin-btn--sm" onclick="removeCustomer(${u.id}, '${escJs(u.fullName)}')">Delete</button>
         </div>
       </td>
     </tr>
@@ -76,7 +69,6 @@ function openCustomerModal(user = null) {
   document.getElementById('customer-name').value = user ? user.fullName : '';
   document.getElementById('customer-email').value = user ? user.email : '';
   document.getElementById('customer-phone').value = user ? (user.phone || '') : '';
-  document.getElementById('customer-role').value = user ? user.role : 'CUSTOMER';
   document.getElementById('customer-discount').value = user ? (user.discountType || 'NONE') : 'NONE';
   pwInput.value = '';
   pwInput.required = !user;
@@ -86,7 +78,7 @@ function openCustomerModal(user = null) {
 }
 
 function editCustomer(id) {
-  const user = allUsers.find(u => u.id === id);
+  const user = allCustomers.find(u => u.id === id);
   if (user) openCustomerModal(user);
 }
 
@@ -99,7 +91,7 @@ async function handleCustomerSubmit(e) {
     fullName: document.getElementById('customer-name').value.trim(),
     email: document.getElementById('customer-email').value.trim(),
     phone: document.getElementById('customer-phone').value.trim(),
-    role: document.getElementById('customer-role').value,
+    role: 'CUSTOMER',
     discountType: document.getElementById('customer-discount').value
   };
 
@@ -111,12 +103,10 @@ async function handleCustomerSubmit(e) {
 
   try {
     if (id) {
-      const existing = allUsers.find(u => u.id === parseInt(id, 10));
-      if (existing && !password) data.password = existing.password;
       await updateUser(id, data);
       showMsg(msg, 'Customer updated successfully.', 'success');
     } else {
-      await createUser({ ...data, role: data.role || 'CUSTOMER', discountType: data.discountType || 'NONE' });
+      await createUser({ ...data, discountType: data.discountType || 'NONE' });
       showMsg(msg, 'Customer created successfully.', 'success');
     }
     closeModal('customer-modal');
@@ -127,11 +117,12 @@ async function handleCustomerSubmit(e) {
 }
 
 async function removeCustomer(id, name) {
-  if (!confirm(`Delete "${name}"? This cannot be undone.`)) return;
+  if (!confirm(`Archive and delete "${name}"? They will be moved to the Recycle Bin first.`)) return;
   const msg = document.getElementById('customers-msg');
   try {
-    await deleteUser(id);
-    showMsg(msg, 'Customer deleted.', 'success');
+    const user = allCustomers.find(u => u.id === id);
+    await deleteUserSafe(id, user || { id, fullName: name });
+    showMsg(msg, `"${name}" moved to Recycle Bin and deleted.`, 'success');
     await loadCustomers();
   } catch (err) {
     showMsg(msg, 'Failed to delete customer. ' + (err.message || ''), 'error');

@@ -228,16 +228,43 @@ function joinFullName(firstName, lastName) {
 const ORDER_SNAPSHOT_KEY = 'onyx_order_snapshots';
 const SHIPPING_COST = 150;
 const TAX_RATE = 0.12;
+const DISCOUNT_RATES = { PWD: 0.20, SENIOR: 0.20 };
 
 function formatMoney(amount) {
   return '₱' + Number(amount).toLocaleString('en-PH', { minimumFractionDigits: 2 });
 }
 
-function calculateOrderTotals(subtotal, discountAmount = 0) {
-  const afterDiscount = Math.max(0, subtotal - discountAmount);
+function getDiscountRate(discountType) {
+  return DISCOUNT_RATES[discountType] || 0;
+}
+
+function getDiscountLabel(discountType) {
+  if (discountType === 'PWD') return 'PWD Discount (20%)';
+  if (discountType === 'SENIOR') return 'Senior Discount (20%)';
+  return 'Discount';
+}
+
+function calculateDiscountAmount(subtotal, discountType) {
+  const rate = getDiscountRate(discountType);
+  return rate > 0 ? subtotal * rate : 0;
+}
+
+function calculateOrderTotals(subtotal, discountAmount = 0, discountType = null) {
+  let amount = Number(discountAmount) || 0;
+  if (!amount && discountType) {
+    amount = calculateDiscountAmount(subtotal, discountType);
+  }
+  const afterDiscount = Math.max(0, subtotal - amount);
   const taxAmount = afterDiscount * TAX_RATE;
   const totalAmount = afterDiscount + SHIPPING_COST + taxAmount;
-  return { subtotal, discountAmount, shippingCost: SHIPPING_COST, taxAmount, totalAmount };
+  return {
+    subtotal,
+    discountAmount: amount,
+    discountType: discountType || 'NONE',
+    shippingCost: SHIPPING_COST,
+    taxAmount,
+    totalAmount
+  };
 }
 
 function calculateCartSubtotal(items) {
@@ -260,6 +287,27 @@ function getShippingAddress(userId) {
 
 function saveShippingAddress(userId, address) {
   saveMemberData(userId, { shippingAddress: address, address: address.address || '' });
+}
+
+function getBillingAddress(userId) {
+  const meta = getMemberData(userId) || {};
+  return meta.billingAddress || {
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    address: '',
+    city: '',
+    province: '',
+    zip: ''
+  };
+}
+
+function saveBillingAddress(userId, address, sameAsShipping = false) {
+  saveMemberData(userId, {
+    billingAddress: address,
+    billingSameAsShipping: sameAsShipping
+  });
 }
 
 function saveOrderSnapshot(orderId, snapshot) {
@@ -310,7 +358,11 @@ function getOrderStep(status) {
 function renderOrderSummaryEl(container, totals, items) {
   if (!container) return;
   const subtotal = totals.subtotal ?? calculateCartSubtotal(items);
-  const calc = calculateOrderTotals(subtotal, totals.discountAmount || 0);
+  const calc = calculateOrderTotals(subtotal, totals.discountAmount ?? 0, totals.discountType || null);
+  const discountLabel = getDiscountLabel(calc.discountType !== 'NONE' ? calc.discountType : null);
+  const discountRow = calc.discountAmount > 0
+    ? `<div class="shop-summary-row shop-summary-discount"><span>${memberEscHtml(discountLabel)}</span><span>-${formatMoney(calc.discountAmount)}</span></div>`
+    : '';
   container.innerHTML = `
     <p class="shop-summary-title">Order Summary</p>
     <div class="shop-summary-lines">
@@ -323,8 +375,9 @@ function renderOrderSummaryEl(container, totals, items) {
     </div>
     <div class="shop-summary-divider"></div>
     <div class="shop-summary-row"><span>Subtotal</span><span>${formatMoney(calc.subtotal)}</span></div>
+    ${discountRow}
     <div class="shop-summary-row"><span>Shipping</span><span>${formatMoney(calc.shippingCost)}</span></div>
-    <div class="shop-summary-row"><span>Tax</span><span>${formatMoney(calc.taxAmount)}</span></div>
+    <div class="shop-summary-row"><span>Tax (12%)</span><span>${formatMoney(calc.taxAmount)}</span></div>
     <div class="shop-summary-row shop-summary-total"><span>Total</span><span>${formatMoney(calc.totalAmount)}</span></div>
   `;
   return calc;

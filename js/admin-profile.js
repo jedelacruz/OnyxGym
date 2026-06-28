@@ -37,14 +37,11 @@ async function loadProfile() {
   }
 }
 
-function renderProfileCard(user, { showRole = true } = {}) {
-  const meta = getAdminMeta(user.id);
-  const roleLabel = meta.roleTitle.toUpperCase();
+function renderProfileCard(user) {
   return `
     <div class="admin-avatar" aria-hidden="true">${getAdminInitial(user.fullName)}</div>
     <div class="admin-profile-info">
       <h3>${escHtml(user.fullName)}</h3>
-      ${showRole ? `<p class="admin-profile-role">${escHtml(roleLabel)}</p>` : ''}
       <p>${escHtml(user.email)}</p>
     </div>
   `;
@@ -67,21 +64,8 @@ function renderOtherAdmins(admins) {
       <div class="admin-profile-card">${renderProfileCard(user).trim()}</div>
       <div class="admin-table-actions">
         <a href="admin-profile-edit.html?id=${user.id}" class="admin-btn admin-btn--ghost admin-btn--sm">Edit</a>
-        <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" onclick="removeAdmin(${user.id}, '${escJs(user.fullName)}')">Remove</button>
+        <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" disabled title="Admin accounts can't be deleted.">Remove</button>
       </div>
     </div>
   `).join('');
-}
-
-async function removeAdmin(id, name) {
-  if (!confirm(`Remove "${name}" from admin access? This cannot be undone.`)) return;
-  const msg = document.getElementById('profile-msg');
-  try {
-    await deleteUser(id);
-    removeAdminMeta(id);
-    showMsg(msg, 'Admin removed successfully.', 'success');
-    await loadProfile();
-  } catch (err) {
-    showMsg(msg, 'Failed to remove admin. ' + (err.message || ''), 'error');
-  }
 }

@@ -1,91 +1,316 @@
 // ============================================
-// ONYX GYM — Checkout (Shipping + Payment)
+// ONYX GYM — Checkout (Shipping + Billing + Payment)
 // ============================================
 
 let cartItems = [];
 let shippingData = null;
+let billingData = null;
+let billingSameAsShipping = true;
+let userDiscountType = 'NONE';
+
+const PAY_PANELS = {
+  CREDIT_CARD: 'pay-details-card',
+  GCASH: 'pay-details-gcash',
+  COD: 'pay-details-cod',
+  BANK_TRANSFER: 'pay-details-bank'
+};
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!requireMember()) return;
 
   const user = getUser();
-  cartItems = (await getCart()).items || [];
+  const allItems = (await getCart()).items || [];
+
+  // Only checkout items the member selected in cart
+  const selectedIds = (() => {
+    try {
+      const raw = sessionStorage.getItem('onyx_selected_cart_ids');
+      return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+  })();
+  cartItems = selectedIds
+    ? allItems.filter(i => selectedIds.includes(i.id))
+    : allItems;
 
   if (cartItems.length === 0) {
     window.location.href = 'member-cart.html';
     return;
   }
 
-  renderOrderSummaryEl(document.getElementById('checkout-summary'), {}, cartItems);
+  try {
+    const fullUser = await getUserById(user.id);
+    userDiscountType = fullUser.discountType || 'NONE';
+  } catch (e) {
+    console.error('Failed to load user discount:', e);
+  }
+
+  renderCheckoutSummary();
   await prefillShipping(user);
 
   document.getElementById('shipping-form')?.addEventListener('submit', handleShipping);
+  document.getElementById('billing-form')?.addEventListener('submit', handleBilling);
   document.getElementById('payment-form')?.addEventListener('submit', handlePayment);
   document.getElementById('btn-back-shipping')?.addEventListener('click', () => goStep(1));
+  document.getElementById('btn-back-billing')?.addEventListener('click', () => goStep(2));
+  document.getElementById('billing-same')?.addEventListener('change', toggleBillingFields);
+  document.querySelectorAll('input[name="pay-method"]').forEach(radio => {
+    radio.addEventListener('change', updatePaymentPanels);
+  });
+
+  toggleBillingFields();
+  updatePaymentPanels();
 });
+
+function renderCheckoutSummary() {
+  renderOrderSummaryEl(
+    document.getElementById('checkout-summary'),
+    { discountType: userDiscountType },
+    cartItems
+  );
+}
 
 async function prefillShipping(user) {
   try {
     const fullUser = await getUserById(user.id);
     const { firstName, lastName } = splitFullName(fullUser.fullName);
     const saved = getShippingAddress(user.id);
+    const savedBilling = getBillingAddress(user.id);
 
-    document.getElementById('ship-first').value = saved.firstName || firstName;
-    document.getElementById('ship-last').value = saved.lastName || lastName;
-    document.getElementById('ship-email').value = saved.email || fullUser.email || '';
-    document.getElementById('ship-phone').value = saved.phone || fullUser.phone || '';
-    document.getElementById('ship-address').value = saved.address || '';
-    document.getElementById('ship-city').value = saved.city || '';
-    document.getElementById('ship-province').value = saved.province || '';
-    document.getElementById('ship-zip').value = saved.zip || '';
+    setAddressFields('ship', {
+      firstName: saved.firstName || firstName,
+      lastName: saved.lastName || lastName,
+      email: saved.email || fullUser.email || '',
+      phone: saved.phone || fullUser.phone || '',
+      address: saved.address || '',
+      city: saved.city || '',
+      province: saved.province || '',
+      zip: saved.zip || ''
+    });
+
+    // If the address fields aren't filled, show a prominent reminder
+    if (!saved.address || !saved.city || !saved.province || !saved.zip) {
+      const msg = document.getElementById('checkout-msg');
+      if (msg) {
+        showMemberMsg(msg,
+          '📍 Please fill in your complete delivery address before placing your order.',
+          'info');
+      }
+    }
+
+    if (savedBilling.address) {
+      document.getElementById('billing-same').checked = false;
+      billingSameAsShipping = false;
+      setAddressFields('bill', savedBilling);
+      toggleBillingFields();
+    }
   } catch (e) {
     console.error('Prefill failed:', e);
   }
 }
 
-function goStep(step) {
-  document.querySelectorAll('.checkout-panel').forEach(p => p.classList.remove('is-active'));
-  document.getElementById(step === 1 ? 'panel-shipping' : 'panel-payment')?.classList.add('is-active');
+function setAddressFields(prefix, data) {
+  const map = {
+    first: data.firstName,
+    last: data.lastName,
+    email: data.email,
+    phone: data.phone,
+    address: data.address,
+    city: data.city,
+    province: data.province,
+    zip: data.zip
+  };
+  Object.entries(map).forEach(([key, value]) => {
+    const el = document.getElementById(`${prefix}-${key}`);
+    if (el && value != null) el.value = value;
+  });
+}
 
-  const s1 = document.getElementById('step-label-1');
-  const s2 = document.getElementById('step-label-2');
-  s1.classList.toggle('is-active', step === 1);
-  s1.classList.toggle('is-done', step === 2);
-  s2.classList.toggle('is-active', step === 2);
+function readAddressFields(prefix) {
+  return {
+    firstName: document.getElementById(`${prefix}-first`).value.trim(),
+    lastName: document.getElementById(`${prefix}-last`).value.trim(),
+    email: document.getElementById(`${prefix}-email`)?.value.trim() || '',
+    phone: document.getElementById(`${prefix}-phone`).value.trim(),
+    address: document.getElementById(`${prefix}-address`).value.trim(),
+    city: document.getElementById(`${prefix}-city`).value.trim(),
+    province: document.getElementById(`${prefix}-province`).value.trim(),
+    zip: document.getElementById(`${prefix}-zip`).value.trim()
+  };
+}
+
+function isAddressComplete(address) {
+  return address.firstName && address.lastName && address.phone
+    && address.address && address.city && address.province && address.zip;
+}
+
+function toggleBillingFields() {
+  const same = document.getElementById('billing-same')?.checked ?? true;
+  billingSameAsShipping = same;
+  const fields = document.getElementById('billing-fields');
+  if (fields) fields.style.display = same ? 'none' : 'block';
+
+  ['bill-first', 'bill-last', 'bill-phone', 'bill-address', 'bill-city', 'bill-province', 'bill-zip'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.required = !same;
+  });
+}
+
+function updatePaymentPanels() {
+  const method = document.querySelector('input[name="pay-method"]:checked')?.value || 'CREDIT_CARD';
+  Object.entries(PAY_PANELS).forEach(([key, panelId]) => {
+    const panel = document.getElementById(panelId);
+    if (panel) panel.style.display = key === method ? 'block' : 'none';
+  });
+}
+
+function goStep(step) {
+  const panels = ['panel-shipping', 'panel-billing', 'panel-payment'];
+  panels.forEach((id, index) => {
+    document.getElementById(id)?.classList.toggle('is-active', index + 1 === step);
+  });
+
+  ['step-label-1', 'step-label-2', 'step-label-3'].forEach((id, index) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const stepNum = index + 1;
+    el.classList.toggle('is-active', stepNum === step);
+    el.classList.toggle('is-done', stepNum < step);
+  });
 }
 
 function handleShipping(e) {
   e.preventDefault();
-  shippingData = {
-    firstName: document.getElementById('ship-first').value.trim(),
-    lastName: document.getElementById('ship-last').value.trim(),
-    email: document.getElementById('ship-email').value.trim(),
-    phone: document.getElementById('ship-phone').value.trim(),
-    address: document.getElementById('ship-address').value.trim(),
-    city: document.getElementById('ship-city').value.trim(),
-    province: document.getElementById('ship-province').value.trim(),
-    zip: document.getElementById('ship-zip').value.trim()
-  };
+  const msg = document.getElementById('checkout-msg');
+  shippingData = readAddressFields('ship');
+
+  if (!shippingData.email) {
+    showMemberMsg(msg, 'Email is required for shipping.', 'error');
+    return;
+  }
+  if (!isAddressComplete(shippingData)) {
+    showMemberMsg(msg, 'Please complete all shipping fields.', 'error');
+    return;
+  }
+
   saveShippingAddress(getUser().id, shippingData);
+  showMemberMsg(msg, '', '');
   goStep(2);
+}
+
+function handleBilling(e) {
+  e.preventDefault();
+  const msg = document.getElementById('checkout-msg');
+  billingSameAsShipping = document.getElementById('billing-same')?.checked ?? true;
+
+  if (billingSameAsShipping) {
+    billingData = { ...shippingData };
+  } else {
+    billingData = readAddressFields('bill');
+    if (!isAddressComplete(billingData)) {
+      showMemberMsg(msg, 'Please complete all billing fields.', 'error');
+      return;
+    }
+  }
+
+  saveBillingAddress(getUser().id, billingData, billingSameAsShipping);
+  showMemberMsg(msg, '', '');
+  goStep(3);
+}
+
+function collectPaymentPayload() {
+  const method = document.querySelector('input[name="pay-method"]:checked')?.value || 'CREDIT_CARD';
+  const payload = { method };
+
+  if (method === 'CREDIT_CARD') {
+    const cardNumber = document.getElementById('pay-card-number').value.replace(/\s/g, '');
+    payload.cardName = document.getElementById('pay-card-name').value.trim();
+    payload.cardLast4 = cardNumber.slice(-4);
+    payload.cardExpiry = document.getElementById('pay-expiry').value.trim();
+    return { payload, cardNumber };
+  }
+
+  if (method === 'GCASH') {
+    payload.gcashName = document.getElementById('pay-gcash-name').value.trim();
+    payload.gcashNumber = document.getElementById('pay-gcash-number').value.trim();
+    return { payload };
+  }
+
+  if (method === 'BANK_TRANSFER') {
+    payload.bankName = document.getElementById('pay-bank-name').value.trim();
+    payload.accountName = document.getElementById('pay-account-name').value.trim();
+    return { payload };
+  }
+
+  return { payload };
+}
+
+function validatePayment(method, cardNumber) {
+  if (method === 'CREDIT_CARD') {
+    const name = document.getElementById('pay-card-name').value.trim();
+    const cvv = document.getElementById('pay-cvv').value.trim();
+    const expiry = document.getElementById('pay-expiry').value.trim();
+    if (!name || !cardNumber || cardNumber.length < 13 || !expiry || !cvv) {
+      return 'Please complete all credit card fields.';
+    }
+  }
+  if (method === 'GCASH') {
+    const gcashName = document.getElementById('pay-gcash-name').value.trim();
+    const gcashNumber = document.getElementById('pay-gcash-number').value.trim();
+    if (!gcashName || !gcashNumber || gcashNumber.length < 10) {
+      return 'Please enter a valid GCash account name and mobile number.';
+    }
+  }
+  if (method === 'BANK_TRANSFER') {
+    const bankName = document.getElementById('pay-bank-name').value.trim();
+    const accountName = document.getElementById('pay-account-name').value.trim();
+    if (!bankName || !accountName) {
+      return 'Please enter bank name and account name.';
+    }
+  }
+  return null;
 }
 
 async function handlePayment(e) {
   e.preventDefault();
   const msg = document.getElementById('checkout-msg');
-  const card = document.getElementById('pay-card-number').value.replace(/\s/g, '');
+  const submitBtn = document.getElementById('btn-place-order');
+  const { payload: payment, cardNumber } = collectPaymentPayload();
 
-  if (card.length < 13) {
-    showMemberMsg(msg, 'Please enter a valid card number.', 'error');
+  const paymentError = validatePayment(payment.method, cardNumber);
+  if (paymentError) {
+    showMemberMsg(msg, paymentError, 'error');
+    return;
+  }
+
+  if (!shippingData) {
+    showMemberMsg(msg, 'Please complete shipping information first.', 'error');
+    goStep(1);
     return;
   }
 
   const user = getUser();
   const subtotal = calculateCartSubtotal(cartItems);
-  const totals = calculateOrderTotals(subtotal);
+  const totals = calculateOrderTotals(subtotal, 0, userDiscountType);
+  const checkoutPayload = {
+    shipping: shippingData,
+    billing: billingSameAsShipping ? shippingData : billingData,
+    billingSameAsShipping,
+    payment
+  };
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Processing...';
 
   try {
-    const order = await checkout();
+    const order = await checkout(checkoutPayload);
+    const snapshotTotals = {
+      subtotal: order.subtotal ?? totals.subtotal,
+      discountAmount: order.discountAmount ?? totals.discountAmount,
+      discountType: userDiscountType,
+      shippingCost: order.shippingCost ?? totals.shippingCost,
+      taxAmount: order.taxAmount ?? totals.taxAmount,
+      totalAmount: order.totalAmount ?? totals.totalAmount
+    };
     const snapshot = {
       items: cartItems.map(i => ({
         name: i.product.name,
@@ -95,14 +320,19 @@ async function handlePayment(e) {
         category: i.product.category || ''
       })),
       shipping: shippingData,
+      billing: billingSameAsShipping ? shippingData : billingData,
+      billingSameAsShipping,
+      payment,
       estimatedDelivery: getEstimatedDelivery().toISOString(),
-      totals
+      totals: snapshotTotals
     };
     saveOrderSnapshot(order.id, snapshot);
-    addLoyaltyPoints(user.id, Math.floor(totals.totalAmount / 100));
+    addLoyaltyPoints(user.id, Math.floor(snapshotTotals.totalAmount / 100));
     sessionStorage.setItem('onyx_last_order_id', String(order.id));
     window.location.href = `order-confirmed.html?id=${order.id}`;
   } catch (err) {
-    showMemberMsg(msg, 'Payment failed. ' + (err.message || 'Please try again.'), 'error');
+    showMemberMsg(msg, 'Checkout failed. ' + (err.message || 'Please try again.'), 'error');
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Place Order';
   }
 }

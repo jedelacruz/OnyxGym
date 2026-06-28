@@ -24,7 +24,8 @@
 
           <div class="checkout-steps">
             <div class="checkout-step is-active" id="step-label-1">1 — Shipping</div>
-            <div class="checkout-step" id="step-label-2">2 — Payment</div>
+            <div class="checkout-step" id="step-label-2">2 — Billing</div>
+            <div class="checkout-step" id="step-label-3">3 — Payment</div>
           </div>
 
           <div id="checkout-msg" class="member-msg"></div>
@@ -73,6 +74,62 @@
                     <input type="text" id="ship-zip" required />
                   </div>
                   <div class="member-form-actions">
+                    <button type="submit" class="member-btn">Continue to Billing</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Billing -->
+              <div class="checkout-panel" id="panel-billing">
+                <form class="member-form" id="billing-form">
+                  <label class="checkout-same-as">
+                    <input type="checkbox" id="billing-same" checked />
+                    <span>Billing address is the same as shipping address</span>
+                  </label>
+
+                  <div id="billing-fields" style="display:none;margin-top:1.25rem">
+                    <div class="member-field-row">
+                      <div class="member-field">
+                        <label for="bill-first">First Name</label>
+                        <input type="text" id="bill-first" />
+                      </div>
+                      <div class="member-field">
+                        <label for="bill-last">Last Name</label>
+                        <input type="text" id="bill-last" />
+                      </div>
+                    </div>
+                    <div class="member-field-row">
+                      <div class="member-field">
+                        <label for="bill-email">Email</label>
+                        <input type="email" id="bill-email" />
+                      </div>
+                      <div class="member-field">
+                        <label for="bill-phone">Phone Number</label>
+                        <input type="tel" id="bill-phone" />
+                      </div>
+                    </div>
+                    <div class="member-field">
+                      <label for="bill-address">Address</label>
+                      <input type="text" id="bill-address" />
+                    </div>
+                    <div class="member-field-row">
+                      <div class="member-field">
+                        <label for="bill-city">City</label>
+                        <input type="text" id="bill-city" />
+                      </div>
+                      <div class="member-field">
+                        <label for="bill-province">State / Province</label>
+                        <input type="text" id="bill-province" />
+                      </div>
+                    </div>
+                    <div class="member-field">
+                      <label for="bill-zip">Zip Code</label>
+                      <input type="text" id="bill-zip" />
+                    </div>
+                  </div>
+
+                  <div class="member-form-actions">
+                    <button type="button" class="member-btn member-btn--ghost" id="btn-back-shipping">Back</button>
                     <button type="submit" class="member-btn">Continue to Payment</button>
                   </div>
                 </form>
@@ -81,27 +138,77 @@
               <!-- Payment -->
               <div class="checkout-panel" id="panel-payment">
                 <form class="member-form" id="payment-form">
-                  <div class="member-field">
-                    <label for="pay-card-name">Name on Card</label>
-                    <input type="text" id="pay-card-name" required />
-                  </div>
-                  <div class="member-field">
-                    <label for="pay-card-number">Card Number</label>
-                    <input type="text" id="pay-card-number" required placeholder="0000 0000 0000 0000" maxlength="19" />
-                  </div>
-                  <div class="member-field-row">
+                  <fieldset class="checkout-pay-methods">
+                    <legend class="checkout-pay-legend">Payment Method</legend>
+                    <label class="checkout-pay-option">
+                      <input type="radio" name="pay-method" value="CREDIT_CARD" checked />
+                      <span>Credit / Debit Card</span>
+                    </label>
+                    <label class="checkout-pay-option">
+                      <input type="radio" name="pay-method" value="GCASH" />
+                      <span>GCash</span>
+                    </label>
+                    <label class="checkout-pay-option">
+                      <input type="radio" name="pay-method" value="COD" />
+                      <span>Cash on Delivery (COD)</span>
+                    </label>
+                    <label class="checkout-pay-option">
+                      <input type="radio" name="pay-method" value="BANK_TRANSFER" />
+                      <span>Bank Transfer</span>
+                    </label>
+                  </fieldset>
+
+                  <div class="checkout-pay-details" id="pay-details-card">
                     <div class="member-field">
-                      <label for="pay-expiry">Expiry Date</label>
-                      <input type="text" id="pay-expiry" required placeholder="MM/YY" maxlength="5" />
+                      <label for="pay-card-name">Name on Card</label>
+                      <input type="text" id="pay-card-name" />
                     </div>
                     <div class="member-field">
-                      <label for="pay-cvv">CVV</label>
-                      <input type="text" id="pay-cvv" required placeholder="123" maxlength="4" />
+                      <label for="pay-card-number">Card Number</label>
+                      <input type="text" id="pay-card-number" placeholder="0000 0000 0000 0000" maxlength="19" />
+                    </div>
+                    <div class="member-field-row">
+                      <div class="member-field">
+                        <label for="pay-expiry">Expiry Date</label>
+                        <input type="text" id="pay-expiry" placeholder="MM/YY" maxlength="5" />
+                      </div>
+                      <div class="member-field">
+                        <label for="pay-cvv">CVV</label>
+                        <input type="text" id="pay-cvv" placeholder="123" maxlength="4" />
+                      </div>
                     </div>
                   </div>
+
+                  <div class="checkout-pay-details" id="pay-details-gcash" style="display:none">
+                    <div class="member-field">
+                      <label for="pay-gcash-name">GCash Account Name</label>
+                      <input type="text" id="pay-gcash-name" />
+                    </div>
+                    <div class="member-field">
+                      <label for="pay-gcash-number">GCash Mobile Number</label>
+                      <input type="tel" id="pay-gcash-number" placeholder="09XX XXX XXXX" />
+                    </div>
+                  </div>
+
+                  <div class="checkout-pay-details" id="pay-details-cod" style="display:none">
+                    <p class="checkout-pay-note">Pay with cash when your order is delivered. Your shipping phone number will be used for coordination.</p>
+                  </div>
+
+                  <div class="checkout-pay-details" id="pay-details-bank" style="display:none">
+                    <div class="member-field">
+                      <label for="pay-bank-name">Bank Name</label>
+                      <input type="text" id="pay-bank-name" placeholder="e.g. BDO, BPI, Metrobank" />
+                    </div>
+                    <div class="member-field">
+                      <label for="pay-account-name">Account Name</label>
+                      <input type="text" id="pay-account-name" />
+                    </div>
+                    <p class="checkout-pay-note">Transfer instructions will be sent to your email after placing the order.</p>
+                  </div>
+
                   <div class="member-form-actions">
-                    <button type="button" class="member-btn member-btn--ghost" id="btn-back-shipping">Back</button>
-                    <button type="submit" class="member-btn">Pay Now</button>
+                    <button type="button" class="member-btn member-btn--ghost" id="btn-back-billing">Back</button>
+                    <button type="submit" class="member-btn" id="btn-place-order">Place Order</button>
                   </div>
                 </form>
               </div>

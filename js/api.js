@@ -72,6 +72,9 @@ async function login(email, password) {
   if (!res.ok) throw new Error(await res.text());
   const data = await res.json();
   saveSession(data);
+  if (data.role === 'CUSTOMER') {
+    syncCartWithBackend(data.userId).then(() => refreshNavCartCount()).catch(() => {});
+  }
   return data;
 }
 
@@ -101,10 +104,15 @@ async function getProducts() {
   return res.json();
 }
 
+async function getAllProductsAdmin() {
+  return apiFetch('/products/admin/all');
+}
+
 // ============================================
 // CART
-// Backend cart GET returns circular JSON (no product data).
-// We mirror cart items in localStorage for reliable shop UI.
+// Backend GET /cart/{userId} returns items with productId/qty but no product
+// details (circular JSON). We sync item rows from the API and enrich locally
+// with product catalog data for display.
 // ============================================
 
 const LOCAL_CART_KEY = 'onyx_local_cart';
@@ -131,11 +139,67 @@ function cartAuthHeaders() {
   return headers;
 }
 
-async function getCart() {
-  const user = getUser();
-  if (!user) return { items: [] };
+function getLocalCartItemCount(userId) {
+  return getLocalCart(userId).reduce((sum, item) => sum + item.quantity, 0);
+}
 
-  const localItems = getLocalCart(user.id);
+function normalizeBackendCartItem(item) {
+  const productId = item.productId ?? item.product?.id;
+  if (!productId || !item.quantity) return null;
+  return {
+    backendItemId: item.id,
+    productId: Number(productId),
+    quantity: Number(item.quantity)
+  };
+}
+
+async function fetchBackendCartItems(userId) {
+  const res = await fetch(`${API}/cart/${userId}`, { headers: cartAuthHeaders() });
+  if (!res.ok) return null;
+
+  const text = await res.text();
+  try {
+    const cart = JSON.parse(text);
+    const rows = (cart.items || [])
+      .map(normalizeBackendCartItem)
+      .filter(Boolean);
+    if (rows.length > 0 || !(cart.items || []).length) return rows;
+  } catch {
+    /* fall through to regex extraction */
+  }
+
+  const productIds = [...text.matchAll(/"productId"\s*:\s*(\d+)/g)].map(m => Number(m[1]));
+  const quantities = [...text.matchAll(/"quantity"\s*:\s*(\d+)/g)].map(m => Number(m[1]));
+  if (!productIds.length) return null;
+
+  return productIds.map((productId, index) => ({
+    backendItemId: null,
+    productId,
+    quantity: quantities[index] ?? 1
+  }));
+}
+
+async function syncCartWithBackend(userId) {
+  const backendItems = await fetchBackendCartItems(userId);
+  if (backendItems === null) return false;
+
+  const local = getLocalCart(userId);
+  const merged = backendItems.map(item => {
+    const existing = local.find(i => i.productId === item.productId);
+    return {
+      localId: existing?.localId ?? item.backendItemId ?? Date.now() + item.productId,
+      backendItemId: item.backendItemId ?? existing?.backendItemId ?? null,
+      productId: item.productId,
+      quantity: item.quantity
+    };
+  });
+
+  saveLocalCart(userId, merged);
+  return true;
+}
+
+async function buildCartFromLocal(userId) {
+  const localItems = getLocalCart(userId);
   if (localItems.length === 0) return { items: [] };
 
   const products = await getProducts();
@@ -144,15 +208,25 @@ async function getCart() {
   return {
     items: localItems.map(item => ({
       id: item.localId,
+      backendItemId: item.backendItemId,
       quantity: item.quantity,
       product: productMap[item.productId] || {
         id: item.productId,
         name: 'Product #' + item.productId,
         price: 0,
-        category: ''
+        category: '',
+        stock: 0
       }
     }))
   };
+}
+
+async function getCart() {
+  const user = getUser();
+  if (!user) return { items: [] };
+
+  await syncCartWithBackend(user.id);
+  return buildCartFromLocal(user.id);
 }
 
 async function addToCart(productId, quantity = 1) {
@@ -172,23 +246,85 @@ async function addToCart(productId, quantity = 1) {
     throw new Error(await res.text() || 'Failed to add to cart');
   }
 
-  // Don't parse response — backend returns circular JSON
-  const local = getLocalCart(user.id);
-  const existing = local.find(i => i.productId === productId);
-  if (existing) {
-    existing.quantity += quantity;
-  } else {
-    local.push({ localId: Date.now(), productId, quantity });
-  }
-  saveLocalCart(user.id, local);
+  await syncCartWithBackend(user.id);
   refreshNavCartCount();
-  return getCart();
+  return buildCartFromLocal(user.id);
+}
+
+async function setCartItemQuantity(cartItemId, quantity) {
+  const user = getUser();
+  if (!user) throw new Error('Not logged in');
+
+  quantity = Math.floor(Number(quantity));
+  if (quantity <= 0) {
+    await removeFromCart(cartItemId);
+    return buildCartFromLocal(user.id);
+  }
+
+  const local = getLocalCart(user.id);
+  const item = local.find(i => i.localId === cartItemId);
+  if (!item) throw new Error('Cart item not found');
+
+  const products = await getProducts();
+  const product = products.find(p => p.id === item.productId);
+  if (product?.stock != null && quantity > product.stock) {
+    throw new Error(`Only ${product.stock} available in stock`);
+  }
+
+  const delta = quantity - item.quantity;
+  if (delta === 0) return buildCartFromLocal(user.id);
+
+  if (delta > 0) {
+    const res = await fetch(`${API}/cart/add`, {
+      method: 'POST',
+      headers: cartAuthHeaders(),
+      body: JSON.stringify({ userId: user.id, productId: item.productId, quantity: delta })
+    });
+    if (!res.ok) throw new Error(await res.text() || 'Failed to update quantity');
+  } else if (item.backendItemId) {
+    const removeRes = await fetch(`${API}/cart/remove/${item.backendItemId}`, {
+      method: 'DELETE',
+      headers: cartAuthHeaders()
+    });
+    if (!removeRes.ok) throw new Error(await removeRes.text() || 'Failed to update quantity');
+
+    const addRes = await fetch(`${API}/cart/add`, {
+      method: 'POST',
+      headers: cartAuthHeaders(),
+      body: JSON.stringify({ userId: user.id, productId: item.productId, quantity })
+    });
+    if (!addRes.ok) throw new Error(await addRes.text() || 'Failed to update quantity');
+  } else {
+    item.quantity = quantity;
+    saveLocalCart(user.id, local);
+    refreshNavCartCount();
+    return buildCartFromLocal(user.id);
+  }
+
+  await syncCartWithBackend(user.id);
+  refreshNavCartCount();
+  return buildCartFromLocal(user.id);
 }
 
 async function removeFromCart(cartItemId) {
   const user = getUser();
   if (!user) return;
+
   const local = getLocalCart(user.id);
+  const item = local.find(i => i.localId === cartItemId);
+
+  if (item?.backendItemId) {
+    try {
+      const res = await fetch(`${API}/cart/remove/${item.backendItemId}`, {
+        method: 'DELETE',
+        headers: cartAuthHeaders()
+      });
+      if (!res.ok) throw new Error(await res.text());
+    } catch (err) {
+      console.warn('Backend cart remove failed:', err);
+    }
+  }
+
   saveLocalCart(user.id, local.filter(i => i.localId !== cartItemId));
   refreshNavCartCount();
 }
@@ -197,7 +333,7 @@ async function refreshNavCartCount() {
   if (typeof document === 'undefined') return;
   const user = getUser();
   if (!user) return;
-  const count = getLocalCart(user.id).length;
+  const count = getLocalCartItemCount(user.id);
   const el = document.getElementById('nav-cart-count');
   if (el) el.textContent = count;
 }
@@ -206,16 +342,21 @@ async function refreshNavCartCount() {
 // ORDERS
 // ============================================
 
-async function checkout() {
+async function checkout(checkoutData) {
   const user = getUser();
   const res = await fetch(`${API}/orders/checkout/${user.id}`, {
     method: 'POST',
-    headers: cartAuthHeaders()
+    headers: cartAuthHeaders(),
+    body: JSON.stringify(checkoutData)
   });
   if (!res.ok) throw new Error(await res.text() || 'Checkout failed');
   saveLocalCart(user.id, []);
   refreshNavCartCount();
   return res.json();
+}
+
+async function getOrderDetails(orderId) {
+  return apiFetch(`/orders/${orderId}`);
 }
 
 async function getMyOrders() {
@@ -247,6 +388,10 @@ async function getAllUsers() {
   return apiFetch('/users');
 }
 
+async function getCustomers() {
+  return apiFetch('/users/customers');
+}
+
 async function getUserById(id) {
   return apiFetch(`/users/${id}`);
 }
@@ -264,9 +409,8 @@ async function deleteUser(id) {
 }
 
 async function createAdminAccount(data) {
-  const res = await fetch(`${API}/users/register`, {
+  return apiFetch('/users/register', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       fullName: data.fullName,
       email: data.email,
@@ -276,8 +420,6 @@ async function createAdminAccount(data) {
       discountType: 'NONE'
     })
   });
-  if (!res.ok) throw new Error(await res.text());
-  return res.json();
 }
 
 // ============================================
@@ -290,10 +432,19 @@ async function getAllOrders() {
 
 async function updateOrderStatus(id, status) {
   return apiFetch(`/orders/${id}/status`, {
-    method: 'PATCH',
+    method: 'PUT',
     body: JSON.stringify({ status })
   });
 }
+
+async function createAdminOrder(data) {
+  return apiFetch('/orders', { method: 'POST', body: JSON.stringify(data) });
+}
+
+async function deleteOrder(id) {
+  return apiFetch(`/orders/${id}`, { method: 'DELETE' });
+}
+
 
 // ============================================
 // ADMIN — AUDIT LOGS
@@ -302,3 +453,155 @@ async function updateOrderStatus(id, status) {
 async function getAuditLogs() {
   return apiFetch('/audit-logs');
 }
+
+// ============================================
+// RECYCLE BIN (archive-before-delete)
+// Soft-deletes are stored in localStorage until permanently purged
+// ============================================
+
+const RECYCLE_BIN_KEY = 'onyx_recycle_bin';
+
+function getRecycleBin() {
+  try { return JSON.parse(localStorage.getItem(RECYCLE_BIN_KEY) || '[]'); } catch { return []; }
+}
+
+function saveRecycleBin(items) {
+  localStorage.setItem(RECYCLE_BIN_KEY, JSON.stringify(items));
+}
+
+function archiveToRecycleBin(type, item, label) {
+  const bin = getRecycleBin();
+  bin.unshift({
+    id: `${type}_${item.id}_${Date.now()}`,
+    type,
+    label: label || item.name || item.fullName || `#${item.id}`,
+    data: item,
+    deletedAt: new Date().toISOString()
+  });
+  saveRecycleBin(bin);
+}
+
+function removeFromRecycleBin(binId) {
+  const bin = getRecycleBin().filter(b => b.id !== binId);
+  saveRecycleBin(bin);
+}
+
+// Wrapped delete functions that archive first
+async function deleteProductSafe(id, productObj) {
+  archiveToRecycleBin('product', productObj, productObj?.name);
+  return deleteProduct(id);
+}
+
+async function deleteUserSafe(id, userObj) {
+  archiveToRecycleBin('user', userObj, userObj?.fullName);
+  return deleteUser(id);
+}
+
+async function deleteOrderSafe(id, orderObj) {
+  archiveToRecycleBin('order', orderObj, `Order #${id}`);
+  return deleteOrder(id);
+}
+
+// ============================================
+// REFUNDS
+// ============================================
+
+const REFUND_KEY = 'onyx_refunds';
+
+function getRefunds() {
+  try { return JSON.parse(localStorage.getItem(REFUND_KEY) || '[]'); } catch { return []; }
+}
+
+function saveRefunds(items) {
+  localStorage.setItem(REFUND_KEY, JSON.stringify(items));
+}
+
+function submitRefundRequest(userId, orderId, reason, orderTotal) {
+  const refunds = getRefunds();
+  const req = {
+    id: `refund_${Date.now()}`,
+    userId,
+    orderId,
+    reason,
+    orderTotal,
+    status: 'PENDING', // PENDING | APPROVED | REJECTED
+    submittedAt: new Date().toISOString(),
+    resolvedAt: null,
+    adminNote: ''
+  };
+  refunds.unshift(req);
+  saveRefunds(refunds);
+  return req;
+}
+
+function updateRefundStatus(refundId, status, adminNote = '') {
+  const refunds = getRefunds();
+  const idx = refunds.findIndex(r => r.id === refundId);
+  if (idx === -1) return null;
+  refunds[idx].status = status;
+  refunds[idx].adminNote = adminNote;
+  refunds[idx].resolvedAt = new Date().toISOString();
+  saveRefunds(refunds);
+  return refunds[idx];
+}
+
+function getRefundsForUser(userId) {
+  return getRefunds().filter(r => String(r.userId) === String(userId));
+}
+
+// ============================================
+// FACILITY REPORTS
+// Members report broken equipment, cleanliness issues, etc.
+// ============================================
+
+const FACILITY_REPORT_KEY = 'onyx_facility_reports';
+
+const FACILITY_REPORT_CATEGORIES = [
+  { value: 'EQUIPMENT', label: 'Broken / Faulty Equipment' },
+  { value: 'CLEANLINESS', label: 'Cleanliness Issue' },
+  { value: 'FACILITY', label: 'Facility / Maintenance Issue' },
+  { value: 'SAFETY', label: 'Safety Concern' },
+  { value: 'OTHER', label: 'Other' }
+];
+
+function getFacilityReports() {
+  try { return JSON.parse(localStorage.getItem(FACILITY_REPORT_KEY) || '[]'); } catch { return []; }
+}
+
+function saveFacilityReports(items) {
+  localStorage.setItem(FACILITY_REPORT_KEY, JSON.stringify(items));
+}
+
+function submitFacilityReport(userId, { category, location, description }) {
+  const reports = getFacilityReports();
+  const report = {
+    id: `report_${Date.now()}`,
+    userId,
+    category,
+    location,
+    description,
+    status: 'OPEN', // OPEN | IN_PROGRESS | RESOLVED
+    submittedAt: new Date().toISOString(),
+    resolvedAt: null,
+    adminNote: ''
+  };
+  reports.unshift(report);
+  saveFacilityReports(reports);
+  return report;
+}
+
+function updateFacilityReportStatus(reportId, status, adminNote = '') {
+  const reports = getFacilityReports();
+  const idx = reports.findIndex(r => r.id === reportId);
+  if (idx === -1) return null;
+  reports[idx].status = status;
+  reports[idx].adminNote = adminNote;
+  reports[idx].resolvedAt = status === 'RESOLVED' ? new Date().toISOString() : reports[idx].resolvedAt;
+  saveFacilityReports(reports);
+  return reports[idx];
+}
+
+function getFacilityReportsForUser(userId) {
+  return getFacilityReports().filter(r => String(r.userId) === String(userId));
+}
+
