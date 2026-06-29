@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const greeting = document.getElementById('dash-greeting-name');
   if (greeting) greeting.textContent = user.fullName.toUpperCase();
 
-  renderUserStats(user);
+  await renderUserStats(user);
   await loadRecentOrders();
 
   const memberData = getMemberData(user.id);
@@ -33,19 +33,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 });
 
-function renderUserStats(user) {
+async function renderUserStats(user) {
   const meta = getMemberData(user.id);
   const plan = meta?.plan ? MEMBERSHIP_PLANS[meta.plan]?.name.toUpperCase() : 'NONE';
   document.getElementById('dash-stat-membership').textContent = plan;
   document.getElementById('dash-stat-points').textContent = getLoyaltyPoints(user.id).toLocaleString();
 
-  const shipping = getShippingAddress(user.id);
   const addrEl = document.getElementById('dash-stat-address');
-  if (shipping.address) {
-    addrEl.textContent = `${shipping.address}, ${shipping.city || ''} ${shipping.province || ''}`.trim();
-  } else if (meta?.address) {
-    addrEl.textContent = meta.address;
-  } else {
+  try {
+    const fullUser = await getUserById(user.id);
+    if (fullUser.address) {
+      addrEl.textContent = `${fullUser.address}, ${fullUser.city || ''} ${fullUser.province || ''}`.trim();
+    } else {
+      addrEl.textContent = 'No address saved';
+    }
+  } catch (e) {
     addrEl.textContent = 'No address saved';
   }
 }

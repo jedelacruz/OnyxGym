@@ -30,7 +30,9 @@ async function loadOrders() {
       });
     const cancelBtn = (order.status === 'PENDING' || order.status === 'PROCESSING')
         ? `<button type="button" class="order-cancel-btn" data-order-id="${order.id}">Cancel</button>`
-        : '';
+        : (order.status === 'SHIPPED' || order.status === 'DELIVERED')
+          ? `<span style="font-size:0.72rem;color:var(--text-muted)" title="${order.status === 'SHIPPED' ? 'Item is already shipped and cannot be cancelled' : 'Order delivered'}">Cannot cancel</span>`
+          : '';
       return `
         <tr>
           <td><strong>#${order.id}</strong></td>

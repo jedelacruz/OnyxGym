@@ -45,6 +45,7 @@
                     <th>Email</th>
                     <th>Phone</th>
                     <th>Discount</th>
+                    <th>Membership</th>
                     <th>Joined</th>
                     <th>Actions</th>
                   </tr>
@@ -108,8 +109,32 @@
       </div>
     </div>
 
+    <!-- Suspend Membership Modal -->
+    <div class="admin-modal-overlay" id="suspend-modal">
+      <div class="admin-modal" style="max-width:460px" role="dialog" aria-labelledby="suspend-modal-title">
+        <div class="admin-modal-header">
+          <h2 class="admin-modal-title" id="suspend-modal-title">Suspend Membership</h2>
+          <button type="button" class="admin-modal-close" data-close-modal="suspend-modal" aria-label="Close">&times;</button>
+        </div>
+        <div class="admin-modal-body">
+          <input type="hidden" id="suspend-user-id" />
+          <p id="suspend-user-name" style="margin:0 0 1rem;font-weight:700;font-size:0.9rem"></p>
+          <div class="admin-field">
+            <label for="suspend-reason">Reason for Suspension <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+            <textarea id="suspend-reason" rows="3" placeholder="e.g. Policy violation, unpaid dues, suspicious activity…"></textarea>
+          </div>
+          <div id="suspend-msg" class="admin-msg" style="margin-top:0.5rem"></div>
+        </div>
+        <div class="admin-modal-footer">
+          <button type="button" class="admin-btn admin-btn--ghost" data-close-modal="suspend-modal">Cancel</button>
+          <button type="button" id="btn-confirm-suspend" class="admin-btn admin-btn--danger">Suspend Membership</button>
+        </div>
+      </div>
+    </div>
+
     <script src="js/site.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/notifications.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/admin-customers.js"></script>

@@ -43,6 +43,21 @@ function isAdmin() {
   return user && user.role === 'ADMIN';
 }
 
+// ── Back/forward cache (bfcache) guard ──────────────────
+// Browsers can restore a page from memory on back/forward navigation
+// without re-running any page scripts. If a user logs out, then hits
+// "back", they'd otherwise see the old logged-in page exactly as it
+// was rendered — even though localStorage is already cleared — because
+// nothing re-checks the session. This forces a real reload whenever a
+// page is restored from bfcache, so auth guards (requireMember /
+// requireAdmin) always run fresh and immediately bounce to login.html
+// if the session is gone.
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) {
+    window.location.reload();
+  }
+});
+
 // Authenticated fetch wrapper
 async function apiFetch(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...options.headers };
@@ -78,7 +93,7 @@ async function login(email, password) {
   return data;
 }
 
-async function register(fullName, email, password, phone) {
+async function register(fullName, email, password, phone, securityQuestions = {}) {
   const res = await fetch(`${API}/users/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -88,11 +103,44 @@ async function register(fullName, email, password, phone) {
       password,
       phone,
       role: 'CUSTOMER',
-      discountType: 'NONE'
+      discountType: 'NONE',
+      ...securityQuestions
     })
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
+}
+
+// ── Forgot password (3-step: get questions -> verify answers -> reset) ──
+
+async function getSecurityQuestions(email) {
+  const res = await fetch(`${API}/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function verifySecurityAnswers(email, answer1, answer2, answer3) {
+  const res = await fetch(`${API}/auth/verify-security-answers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, answer1, answer2, answer3 })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+async function resetPassword(resetToken, newPassword) {
+  const res = await fetch(`${API}/auth/reset-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ resetToken, newPassword })
+  });
+  if (!res.ok) throw new Error(await res.text());
+  return true;
 }
 
 // ============================================
@@ -381,6 +429,34 @@ async function deleteProduct(id) {
 }
 
 // ============================================
+// VOUCHERS
+// ============================================
+
+async function getAllVouchers() {
+  return apiFetch('/vouchers');
+}
+
+async function createVoucher(data) {
+  return apiFetch('/vouchers', { method: 'POST', body: JSON.stringify(data) });
+}
+
+async function updateVoucher(id, data) {
+  return apiFetch(`/vouchers/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+}
+
+async function deleteVoucher(id) {
+  return apiFetch(`/vouchers/${id}`, { method: 'DELETE' });
+}
+
+// Member-facing: preview a voucher's discount for a given subtotal before checkout
+async function validateVoucher(code, subtotal) {
+  return apiFetch('/vouchers/validate', {
+    method: 'POST',
+    body: JSON.stringify({ code, subtotal })
+  });
+}
+
+// ============================================
 // ADMIN — USERS
 // ============================================
 
@@ -486,20 +562,24 @@ function removeFromRecycleBin(binId) {
   saveRecycleBin(bin);
 }
 
-// Wrapped delete functions that archive first
+// Wrapped delete functions that archive first.
+// NOTE: archive happens AFTER delete succeeds — if the delete is
+// rejected (e.g. a product with order history hits the FK RESTRICT),
+// we don't want a "ghost" entry sitting in the Recycle Bin for
+// something that was never actually deleted.
 async function deleteProductSafe(id, productObj) {
+  await deleteProduct(id);
   archiveToRecycleBin('product', productObj, productObj?.name);
-  return deleteProduct(id);
 }
 
 async function deleteUserSafe(id, userObj) {
+  await deleteUser(id);
   archiveToRecycleBin('user', userObj, userObj?.fullName);
-  return deleteUser(id);
 }
 
 async function deleteOrderSafe(id, orderObj) {
+  await deleteOrder(id);
   archiveToRecycleBin('order', orderObj, `Order #${id}`);
-  return deleteOrder(id);
 }
 
 // ============================================
@@ -516,7 +596,7 @@ function saveRefunds(items) {
   localStorage.setItem(REFUND_KEY, JSON.stringify(items));
 }
 
-function submitRefundRequest(userId, orderId, reason, orderTotal) {
+function submitRefundRequest(userId, orderId, reason, orderTotal, imageDataUrl) {
   const refunds = getRefunds();
   const req = {
     id: `refund_${Date.now()}`,
@@ -524,6 +604,7 @@ function submitRefundRequest(userId, orderId, reason, orderTotal) {
     orderId,
     reason,
     orderTotal,
+    imageDataUrl: imageDataUrl || null,
     status: 'PENDING', // PENDING | APPROVED | REJECTED
     submittedAt: new Date().toISOString(),
     resolvedAt: null,
@@ -572,7 +653,7 @@ function saveFacilityReports(items) {
   localStorage.setItem(FACILITY_REPORT_KEY, JSON.stringify(items));
 }
 
-function submitFacilityReport(userId, { category, location, description }) {
+function submitFacilityReport(userId, { category, location, description, imageDataUrl }) {
   const reports = getFacilityReports();
   const report = {
     id: `report_${Date.now()}`,
@@ -580,6 +661,7 @@ function submitFacilityReport(userId, { category, location, description }) {
     category,
     location,
     description,
+    imageDataUrl: imageDataUrl || null,
     status: 'OPEN', // OPEN | IN_PROGRESS | RESOLVED
     submittedAt: new Date().toISOString(),
     resolvedAt: null,
@@ -605,3 +687,135 @@ function getFacilityReportsForUser(userId) {
   return getFacilityReports().filter(r => String(r.userId) === String(userId));
 }
 
+
+// ============================================
+// ADMIN — MEMBERSHIP MANAGEMENT
+// Suspend / unsuspend / read membership status
+// ============================================
+
+const MEMBERSHIP_OVERRIDE_KEY = 'onyx_membership_overrides';
+
+function getMembershipOverrides() {
+  try { return JSON.parse(localStorage.getItem(MEMBERSHIP_OVERRIDE_KEY) || '{}'); } catch { return {}; }
+}
+
+function saveMembershipOverrides(data) {
+  localStorage.setItem(MEMBERSHIP_OVERRIDE_KEY, JSON.stringify(data));
+}
+
+function getEffectiveMembershipStatus(userId) {
+  const overrides = getMembershipOverrides();
+  const override = overrides[String(userId)];
+  if (override && override.status === 'SUSPENDED') return 'SUSPENDED';
+  const all = (() => {
+    try { return JSON.parse(localStorage.getItem('onyx_member_data') || '{}'); } catch { return {}; }
+  })();
+  const stored = all[String(userId)];
+  if (!stored || !stored.plan) return 'INACTIVE';
+  return stored.status || 'ACTIVE';
+}
+
+function suspendMembership(userId, reason) {
+  const overrides = getMembershipOverrides();
+  overrides[String(userId)] = { status: 'SUSPENDED', reason: reason || '', suspendedAt: new Date().toISOString() };
+  saveMembershipOverrides(overrides);
+}
+
+function unsuspendMembership(userId) {
+  const overrides = getMembershipOverrides();
+  delete overrides[String(userId)];
+  saveMembershipOverrides(overrides);
+}
+
+function getMembershipOverride(userId) {
+  return getMembershipOverrides()[String(userId)] || null;
+}
+
+// ============================================
+// RATINGS & REVIEWS
+// Stored in localStorage as: onyx_reviews
+// Each review: { id, userId, productId, orderId, rating, comment, imageDataUrl, createdAt }
+// Users can only review a product once per delivered order.
+// ============================================
+
+const REVIEWS_KEY = 'onyx_reviews';
+
+function getAllReviews() {
+  try { return JSON.parse(localStorage.getItem(REVIEWS_KEY) || '[]'); } catch { return []; }
+}
+
+function saveAllReviews(reviews) {
+  localStorage.setItem(REVIEWS_KEY, JSON.stringify(reviews));
+}
+
+/** Get all reviews for a specific product */
+function getProductReviews(productId) {
+  return getAllReviews().filter(r => String(r.productId) === String(productId));
+}
+
+/** Get average rating (1-5) for a product. Returns null if no reviews. */
+function getProductAverageRating(productId) {
+  const reviews = getProductReviews(productId);
+  if (!reviews.length) return null;
+  const sum = reviews.reduce((acc, r) => acc + (r.rating || 0), 0);
+  return Math.round((sum / reviews.length) * 10) / 10;
+}
+
+/** Get rating count for a product */
+function getProductRatingCount(productId) {
+  return getProductReviews(productId).length;
+}
+
+/** Check if a user has already reviewed a product for a given order */
+function hasUserReviewedProduct(userId, productId, orderId) {
+  return getAllReviews().some(
+    r => String(r.userId) === String(userId) &&
+         String(r.productId) === String(productId) &&
+         String(r.orderId) === String(orderId)
+  );
+}
+
+/** Submit a review */
+function submitProductReview(userId, productId, orderId, { rating, comment, imageDataUrl }) {
+  if (hasUserReviewedProduct(userId, productId, orderId)) {
+    throw new Error('You have already reviewed this product for this order.');
+  }
+  if (rating < 1 || rating > 5) throw new Error('Rating must be between 1 and 5.');
+  const reviews = getAllReviews();
+  const review = {
+    id: `review_${Date.now()}_${Math.random().toString(36).slice(2)}`,
+    userId: String(userId),
+    productId: String(productId),
+    orderId: String(orderId),
+    rating: Number(rating),
+    comment: (comment || '').trim(),
+    imageDataUrl: imageDataUrl || null,
+    createdAt: new Date().toISOString()
+  };
+  reviews.unshift(review);
+  saveAllReviews(reviews);
+  return review;
+}
+
+/** Get all reviews by a specific user */
+function getUserReviews(userId) {
+  return getAllReviews().filter(r => String(r.userId) === String(userId));
+}
+
+/** Helper: format a star rating as HTML stars */
+function renderStars(rating, size) {
+  const full = Math.floor(rating || 0);
+  const half = (rating || 0) - full >= 0.5;
+  const empty = 5 - full - (half ? 1 : 0);
+  const sz = size || '1em';
+  const star = (type) => {
+    const color = type === 'empty' ? 'rgba(255,255,255,0.2)' : '#ccff00';
+    const path = type === 'half'
+      ? '<defs><linearGradient id="hg"><stop offset="50%" stop-color="#ccff00"/><stop offset="50%" stop-color="rgba(255,255,255,0.2)"/></linearGradient></defs><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" fill="url(#hg)" stroke="none"/>'
+      : `<polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" fill="${color}" stroke="none"/>`;
+    return `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" style="display:inline-block;vertical-align:middle">${path}</svg>`;
+  };
+  return Array(full).fill(star('full')).join('') +
+    (half ? star('half') : '') +
+    Array(empty).fill(star('empty')).join('');
+}

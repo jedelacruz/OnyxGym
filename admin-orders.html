@@ -54,6 +54,7 @@
                     <th>Date</th>
                     <th>Total</th>
                     <th>Status</th>
+                    <th>Items</th>
                     <th>Actions</th>
                   </tr>
                 </thead>
@@ -115,8 +116,57 @@
       </div>
     </div>
 
+    <!-- Order Items Modal -->
+    <div class="admin-modal-overlay" id="order-items-modal">
+      <div class="admin-modal" style="max-width:680px" role="dialog" aria-labelledby="order-items-title">
+        <div class="admin-modal-header">
+          <h2 class="admin-modal-title" id="order-items-title">Order Items</h2>
+          <button type="button" class="admin-modal-close" data-close-modal="order-items-modal" aria-label="Close">&times;</button>
+        </div>
+        <div class="admin-modal-body" style="padding:1.25rem 1.5rem">
+          <!-- Order meta -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.75rem;margin-bottom:1.25rem">
+            <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.75rem">
+              <p style="margin:0 0 0.2rem;font-size:0.6rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted)">Customer</p>
+              <p style="margin:0;font-size:0.8rem;font-weight:600" id="order-items-customer">—</p>
+            </div>
+            <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.75rem">
+              <p style="margin:0 0 0.2rem;font-size:0.6rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted)">Date</p>
+              <p style="margin:0;font-size:0.8rem;font-weight:600" id="order-items-date">—</p>
+            </div>
+            <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.75rem">
+              <p style="margin:0 0 0.2rem;font-size:0.6rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted)">Total</p>
+              <p style="margin:0;font-size:0.8rem;font-weight:700;color:var(--accent)" id="order-items-total">—</p>
+            </div>
+            <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:0.75rem">
+              <p style="margin:0 0 0.2rem;font-size:0.6rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--text-muted)">Status</p>
+              <p style="margin:0;font-size:0.8rem;font-weight:600" id="order-items-status">—</p>
+            </div>
+          </div>
+          <!-- Items table -->
+          <div class="admin-table-wrap" style="max-height:320px;overflow-y:auto">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>Category</th>
+                  <th style="text-align:center">Qty</th>
+                  <th style="text-align:right">Price</th>
+                </tr>
+              </thead>
+              <tbody id="order-items-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="admin-modal-footer" style="padding:1rem 1.5rem;display:flex;justify-content:flex-end;border-top:1px solid var(--border)">
+          <button type="button" class="admin-btn admin-btn--ghost" data-close-modal="order-items-modal">Close</button>
+        </div>
+      </div>
+    </div>
+
     <script src="js/site.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/notifications.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/admin.js"></script>
     <script src="js/admin-orders.js"></script>

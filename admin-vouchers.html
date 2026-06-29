@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark" />
+    <title>Vouchers — Admin — TITAN / ONYX</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/admin.css" />
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <div class="cursor-trail" aria-hidden="true"></div>
+    <div class="cursor-dot" aria-hidden="true"></div>
+
+    <div class="site">
+      <div id="main-nav"></div>
+
+      <main class="page-inner">
+        <div class="admin-layout">
+          <aside id="admin-sidebar" class="admin-sidebar"></aside>
+
+          <div class="admin-main">
+            <header class="admin-header">
+              <span class="page-kicker">Admin / Vouchers</span>
+              <h1 class="admin-title">DISCOUNT VOUCHERS</h1>
+              <p class="admin-desc">Create promo codes members can redeem at checkout for a discount on their order.</p>
+            </header>
+
+            <div class="admin-stats" id="voucher-stats" style="display:none">
+              <div class="admin-stat-card">
+                <p class="admin-stat-label">Total Vouchers</p>
+                <p class="admin-stat-value accent" id="stat-total">—</p>
+              </div>
+              <div class="admin-stat-card">
+                <p class="admin-stat-label">Active</p>
+                <p class="admin-stat-value" id="stat-active">—</p>
+              </div>
+              <div class="admin-stat-card">
+                <p class="admin-stat-label">Expired / Inactive</p>
+                <p class="admin-stat-value" id="stat-inactive">—</p>
+              </div>
+              <div class="admin-stat-card">
+                <p class="admin-stat-label">Total Redemptions</p>
+                <p class="admin-stat-value accent" id="stat-redemptions">—</p>
+              </div>
+            </div>
+
+            <div id="voucher-msg" class="admin-msg"></div>
+
+            <div class="admin-toolbar">
+              <input type="search" id="voucher-search" class="admin-search" placeholder="Search by code or description..." />
+              <select id="voucher-status-filter" class="admin-status-select">
+                <option value="">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+                <option value="expired">Expired</option>
+                <option value="exhausted">Usage Limit Reached</option>
+              </select>
+              <button type="button" class="admin-btn" id="btn-add-voucher">+ Create Voucher</button>
+            </div>
+
+            <div id="voucher-loading" class="admin-loading">Loading vouchers...</div>
+            <div id="voucher-error" class="admin-error" style="display:none"></div>
+            <div class="admin-table-wrap" id="voucher-table-wrap" style="display:none">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Code</th>
+                    <th>Discount</th>
+                    <th>Min. Order</th>
+                    <th>Usage</th>
+                    <th>Expires</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="voucher-tbody"></tbody>
+              </table>
+            </div>
+
+            <p id="voucher-count" style="font-size:0.75rem;color:var(--text-muted);margin-top:0.75rem;display:none"></p>
+          </div>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <div class="footer-brand-col">
+            <h2 class="footer-brand">TITAN<span class="nav-accent">/</span>ONYX</h2>
+            <p class="footer-copy">The ultimate performance destination for those who refuse to accept common limitations.</p>
+          </div>
+        </div>
+        <p class="footer-legal">Obsidian Protocol Enabled © 2026 | TITAN ONYX PH</p>
+      </footer>
+    </div>
+
+    <!-- Voucher Modal -->
+    <div class="admin-modal-overlay" id="voucher-modal">
+      <div class="admin-modal" role="dialog" aria-labelledby="voucher-modal-title">
+        <div class="admin-modal-header">
+          <h2 class="admin-modal-title" id="voucher-modal-title">Create Voucher</h2>
+          <button type="button" class="admin-modal-close" data-close-modal="voucher-modal" aria-label="Close">&times;</button>
+        </div>
+        <form class="admin-form" id="voucher-form">
+          <input type="hidden" id="voucher-id" />
+          <div class="admin-field">
+            <label for="voucher-code-input">Code</label>
+            <input type="text" id="voucher-code-input" placeholder="e.g. ONYX20" style="text-transform:uppercase" required />
+          </div>
+          <div class="admin-field">
+            <label for="voucher-description">Description</label>
+            <textarea id="voucher-description" rows="3" placeholder="e.g. 20% off for new members"></textarea>
+          </div>
+          <div class="admin-field-row">
+            <div class="admin-field">
+              <label for="voucher-discount-type">Discount Type</label>
+              <select id="voucher-discount-type">
+                <option value="PERCENT">Percent (%)</option>
+                <option value="FIXED">Fixed Amount (₱)</option>
+              </select>
+            </div>
+            <div class="admin-field">
+              <label for="voucher-value">Value</label>
+              <input type="number" id="voucher-value" min="0" step="0.01" required />
+            </div>
+          </div>
+          <div class="admin-field-row">
+            <div class="admin-field">
+              <label for="voucher-max-discount">Max Discount (₱, optional)</label>
+              <input type="number" id="voucher-max-discount" min="0" step="0.01" placeholder="No cap" />
+            </div>
+            <div class="admin-field">
+              <label for="voucher-min-order">Min. Order Amount (₱, optional)</label>
+              <input type="number" id="voucher-min-order" min="0" step="0.01" placeholder="No minimum" />
+            </div>
+          </div>
+          <div class="admin-field-row">
+            <div class="admin-field">
+              <label for="voucher-usage-limit">Usage Limit (optional)</label>
+              <input type="number" id="voucher-usage-limit" min="1" placeholder="Unlimited" />
+            </div>
+            <div class="admin-field">
+              <label for="voucher-expires">Expiry Date (optional)</label>
+              <input type="date" id="voucher-expires" />
+            </div>
+          </div>
+          <div class="admin-field">
+            <label for="voucher-active">Status</label>
+            <select id="voucher-active">
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+          </div>
+          <div class="admin-form-actions">
+            <button type="button" class="admin-btn admin-btn--ghost" data-close-modal="voucher-modal">Cancel</button>
+            <button type="submit" class="admin-btn">Save Voucher</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="js/site.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/notifications.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/admin-vouchers.js"></script>
+  </body>
+</html>

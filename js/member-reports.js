@@ -14,6 +14,8 @@ const REPORT_STATUS_LABELS = {
   RESOLVED: 'Resolved'
 };
 
+let reportImageDataUrl = null;
+
 document.addEventListener('DOMContentLoaded', () => {
   if (!requireMember()) return;
 
@@ -21,6 +23,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
   populateCategorySelect();
   renderReportList(user.id);
+
+  // Image preview
+  const imageInput = document.getElementById('report-image');
+  const previewWrap = document.getElementById('report-image-preview');
+  const thumb = document.getElementById('report-image-thumb');
+  const removeBtn = document.getElementById('btn-remove-report-image');
+
+  imageInput?.addEventListener('change', () => {
+    const file = imageInput.files[0];
+    if (!file) { reportImageDataUrl = null; previewWrap.style.display = 'none'; return; }
+    if (!file.type.startsWith('image/')) {
+      showReportMsg(document.getElementById('report-submit-msg'), 'Please select a valid image file.', 'error');
+      imageInput.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showReportMsg(document.getElementById('report-submit-msg'), 'Image must be under 5 MB.', 'error');
+      imageInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+      reportImageDataUrl = e.target.result;
+      thumb.src = reportImageDataUrl;
+      previewWrap.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  removeBtn?.addEventListener('click', () => {
+    reportImageDataUrl = null;
+    imageInput.value = '';
+    previewWrap.style.display = 'none';
+    thumb.src = '';
+  });
 
   document.getElementById('btn-submit-report')?.addEventListener('click', () => {
     handleSubmitReport(user);
@@ -48,12 +85,19 @@ function handleSubmitReport(user) {
     return;
   }
 
-  submitFacilityReport(user.id, { category, location, description });
+  submitFacilityReport(user.id, { category, location, description, imageDataUrl: reportImageDataUrl });
   showReportMsg(msgEl, '✓ Report submitted. Facilities staff will follow up.', 'success');
 
   // Reset form
   locationEl.value = '';
   descriptionEl.value = '';
+  reportImageDataUrl = null;
+  const imageInput = document.getElementById('report-image');
+  if (imageInput) imageInput.value = '';
+  const previewWrap = document.getElementById('report-image-preview');
+  const thumb = document.getElementById('report-image-thumb');
+  if (previewWrap) previewWrap.style.display = 'none';
+  if (thumb) thumb.src = '';
 
   // Re-render list
   renderReportList(user.id);
@@ -92,6 +136,9 @@ function renderReportList(userId) {
     const locationLine = r.location
       ? `<p style="margin:0;font-size:0.75rem;color:var(--text-muted)">Location: ${memberEscHtml(r.location)}</p>`
       : '';
+    const photoLine = r.imageDataUrl
+      ? `<div style="margin-top:0.75rem"><img src="${r.imageDataUrl}" alt="Report photo" style="max-width:100%;max-height:200px;border-radius:var(--radius-sm);border:1px solid var(--border);object-fit:cover" /></div>`
+      : '';
 
     return `
       <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.25rem;margin-bottom:0.75rem">
@@ -107,6 +154,7 @@ function renderReportList(userId) {
           </div>
         </div>
         <p style="margin:0;font-size:0.82rem;color:var(--text-main);white-space:pre-wrap">${memberEscHtml(r.description)}</p>
+        ${photoLine}
         ${adminNote}
       </div>`;
   }).join('');

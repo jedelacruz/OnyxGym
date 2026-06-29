@@ -7,6 +7,7 @@ let shippingData = null;
 let billingData = null;
 let billingSameAsShipping = true;
 let userDiscountType = 'NONE';
+let appliedVoucher = null; // { code, discountAmount }
 
 const PAY_PANELS = {
   CREDIT_CARD: 'pay-details-card',
@@ -17,6 +18,7 @@ const PAY_PANELS = {
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!requireMember()) return;
+  if (!(await requireCompleteProfile())) return;
 
   const user = getUser();
   const allItems = (await getCart()).items || [];
@@ -56,6 +58,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('input[name="pay-method"]').forEach(radio => {
     radio.addEventListener('change', updatePaymentPanels);
   });
+  document.getElementById('btn-apply-voucher')?.addEventListener('click', handleApplyVoucher);
+  document.getElementById('voucher-code')?.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); handleApplyVoucher(); }
+  });
 
   toggleBillingFields();
   updatePaymentPanels();
@@ -64,38 +70,64 @@ document.addEventListener('DOMContentLoaded', async () => {
 function renderCheckoutSummary() {
   renderOrderSummaryEl(
     document.getElementById('checkout-summary'),
-    { discountType: userDiscountType },
+    {
+      discountType: userDiscountType,
+      voucherDiscount: appliedVoucher?.discountAmount ?? 0,
+      voucherCode: appliedVoucher?.code ?? null
+    },
     cartItems
   );
+}
+
+async function handleApplyVoucher() {
+  const input = document.getElementById('voucher-code');
+  const voucherMsg = document.getElementById('voucher-msg');
+  const code = input.value.trim();
+
+  if (!code) {
+    voucherMsg.style.color = '#ff4444';
+    voucherMsg.textContent = 'Please enter a voucher code.';
+    return;
+  }
+
+  const subtotal = calculateCartSubtotal(cartItems);
+  const btn = document.getElementById('btn-apply-voucher');
+  btn.disabled = true;
+  btn.textContent = 'Checking...';
+
+  try {
+    const result = await validateVoucher(code, subtotal);
+    appliedVoucher = { code: result.code, discountAmount: result.discountAmount };
+    voucherMsg.style.color = '#00ff88';
+    voucherMsg.textContent = `"${result.code}" applied — you saved ${formatMoney(result.discountAmount)}.`;
+    renderCheckoutSummary();
+  } catch (err) {
+    appliedVoucher = null;
+    voucherMsg.style.color = '#ff4444';
+    voucherMsg.textContent = err.message || 'Invalid voucher code.';
+    renderCheckoutSummary();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Apply';
+  }
 }
 
 async function prefillShipping(user) {
   try {
     const fullUser = await getUserById(user.id);
     const { firstName, lastName } = splitFullName(fullUser.fullName);
-    const saved = getShippingAddress(user.id);
     const savedBilling = getBillingAddress(user.id);
 
     setAddressFields('ship', {
-      firstName: saved.firstName || firstName,
-      lastName: saved.lastName || lastName,
-      email: saved.email || fullUser.email || '',
-      phone: saved.phone || fullUser.phone || '',
-      address: saved.address || '',
-      city: saved.city || '',
-      province: saved.province || '',
-      zip: saved.zip || ''
+      firstName,
+      lastName,
+      email: fullUser.email || '',
+      phone: fullUser.phone || '',
+      address: fullUser.address || '',
+      city: fullUser.city || '',
+      province: fullUser.province || '',
+      zip: fullUser.zipCode || ''
     });
-
-    // If the address fields aren't filled, show a prominent reminder
-    if (!saved.address || !saved.city || !saved.province || !saved.zip) {
-      const msg = document.getElementById('checkout-msg');
-      if (msg) {
-        showMemberMsg(msg,
-          '📍 Please fill in your complete delivery address before placing your order.',
-          'info');
-      }
-    }
 
     if (savedBilling.address) {
       document.getElementById('billing-same').checked = false;
@@ -192,7 +224,6 @@ function handleShipping(e) {
     return;
   }
 
-  saveShippingAddress(getUser().id, shippingData);
   showMemberMsg(msg, '', '');
   goStep(2);
 }
@@ -290,12 +321,13 @@ async function handlePayment(e) {
 
   const user = getUser();
   const subtotal = calculateCartSubtotal(cartItems);
-  const totals = calculateOrderTotals(subtotal, 0, userDiscountType);
+  const totals = calculateOrderTotals(subtotal, 0, userDiscountType, appliedVoucher?.discountAmount ?? 0);
   const checkoutPayload = {
     shipping: shippingData,
     billing: billingSameAsShipping ? shippingData : billingData,
     billingSameAsShipping,
-    payment
+    payment,
+    voucherCode: appliedVoucher?.code || null
   };
 
   submitBtn.disabled = true;
@@ -305,8 +337,9 @@ async function handlePayment(e) {
     const order = await checkout(checkoutPayload);
     const snapshotTotals = {
       subtotal: order.subtotal ?? totals.subtotal,
-      discountAmount: order.discountAmount ?? totals.discountAmount,
+      discountAmount: order.discountAmount ?? totals.totalDiscount,
       discountType: userDiscountType,
+      voucherCode: order.voucherCode ?? appliedVoucher?.code ?? null,
       shippingCost: order.shippingCost ?? totals.shippingCost,
       taxAmount: order.taxAmount ?? totals.taxAmount,
       totalAmount: order.totalAmount ?? totals.totalAmount

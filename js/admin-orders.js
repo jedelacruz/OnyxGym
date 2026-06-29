@@ -1,5 +1,5 @@
 // ============================================
-// ONYX GYM — Admin Orders (CRUD + Status)
+// ONYX GYM — Admin Orders (CRUD + Status + Item View)
 // ============================================
 
 const ORDER_STATUSES = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
@@ -15,6 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('order-form')?.addEventListener('submit', handleOrderSubmit);
   document.getElementById('orders-search')?.addEventListener('input', filterOrders);
   document.getElementById('orders-filter')?.addEventListener('change', filterOrders);
+  initModalClose();
 });
 
 function getOrderUserId(order) {
@@ -73,11 +74,20 @@ function filterOrders() {
   renderOrders(filtered);
 }
 
+function getOrderItemsSummary(order) {
+  const items = order.items || order.orderItems || [];
+  if (!items.length) return '—';
+  return items.map(item => {
+    const name = item.productName || item.product?.name || `Product #${item.productId || item.product?.id || '?'}`;
+    return `${escHtml(name)} ×${item.quantity}`;
+  }).join(', ');
+}
+
 function renderOrders(orders) {
   const tbody = document.getElementById('orders-tbody');
 
   if (orders.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="admin-empty">No orders found.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="admin-empty">No orders found.</td></tr>`;
     return;
   }
 
@@ -86,6 +96,11 @@ function renderOrders(orders) {
     const statusOptions = ORDER_STATUSES.map(s =>
       `<option value="${s}"${s === o.status ? ' selected' : ''}>${s}</option>`
     ).join('');
+    const items = o.items || o.orderItems || [];
+    const itemCount = items.length;
+    const itemBadge = itemCount > 0
+      ? `<button class="admin-btn admin-btn--ghost admin-btn--sm" onclick="viewOrderItems(${o.id})" title="View ${itemCount} item(s)">📦 ${itemCount} item${itemCount !== 1 ? 's' : ''}</button>`
+      : `<span style="font-size:0.75rem;color:var(--text-muted)">No items</span>`;
 
     return `
       <tr>
@@ -94,6 +109,7 @@ function renderOrders(orders) {
         <td>${formatDate(o.createdAt).split(',')[0]}</td>
         <td>${formatMoney(o.totalAmount)}</td>
         <td><span class="order-status status-${o.status}">${o.status}</span></td>
+        <td>${itemBadge}</td>
         <td>
           <div class="admin-table-actions">
             <select class="admin-status-select" id="status-${o.id}" aria-label="Status for order ${o.id}">
@@ -106,6 +122,46 @@ function renderOrders(orders) {
       </tr>
     `;
   }).join('');
+}
+
+function viewOrderItems(orderId) {
+  const order = allOrders.find(o => o.id === orderId);
+  if (!order) return;
+  const items = order.items || order.orderItems || [];
+  const customerName = getOrderCustomerName(order);
+
+  // Populate the order items modal
+  document.getElementById('order-items-title').textContent = `Order #${orderId} — Items`;
+  document.getElementById('order-items-customer').textContent = customerName;
+  document.getElementById('order-items-date').textContent = formatDate(order.createdAt);
+  document.getElementById('order-items-total').textContent = formatMoney(order.totalAmount);
+  document.getElementById('order-items-status').textContent = order.status;
+
+  const tbody = document.getElementById('order-items-tbody');
+  if (!items.length) {
+    tbody.innerHTML = `<tr><td colspan="4" class="admin-empty" style="padding:1.5rem;text-align:center;color:var(--text-muted)">No items found for this order.</td></tr>`;
+  } else {
+    tbody.innerHTML = items.map(item => {
+      const name = item.productName || item.product?.name || `Product #${item.productId || item.product?.id || '?'}`;
+      const price = item.unitPrice ?? item.price ?? item.product?.price ?? 0;
+      const qty = item.quantity ?? 1;
+      const subtotal = price * qty;
+      const category = item.product?.category || item.category || '—';
+      return `
+        <tr>
+          <td>
+            ${item.product?.imageUrl ? `<img src="${escHtml(item.product.imageUrl)}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;margin-right:0.5rem;vertical-align:middle">` : ''}
+            <strong>${escHtml(name)}</strong>
+          </td>
+          <td style="color:var(--text-muted);font-size:0.8rem">${escHtml(category)}</td>
+          <td style="text-align:center">${qty}</td>
+          <td style="text-align:right">${formatMoney(price)} <span style="color:var(--text-muted);font-size:0.75rem">× ${qty} = ${formatMoney(subtotal)}</span></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  openModal('order-items-modal');
 }
 
 async function openOrderModal() {
@@ -190,6 +246,15 @@ async function saveOrderStatus(orderId) {
     const order = allOrders.find(o => o.id === orderId);
     if (order) order.status = status;
     showMsg(msg, `Order #${orderId} updated to ${status}.`, 'success');
+
+    // ── Push notification to the customer ──
+    const orderUserId = order ? (order.userId ?? order.user?.id) : null;
+    if (orderUserId && typeof notifyOrderStatus === 'function') {
+      const adminUser = getUser();
+      const adminName = adminUser ? adminUser.fullName : 'Admin';
+      await notifyOrderStatus(orderUserId, orderId, status, adminName);
+    }
+
     filterOrders();
   } catch (err) {
     showMsg(msg, 'Failed to update order. ' + (err.message || ''), 'error');
@@ -202,7 +267,11 @@ async function removeOrder(orderId) {
 
   try {
     const order = allOrders.find(o => o.id === orderId);
-    await deleteOrderSafe(orderId, order || { id: orderId });
+    // Delete from backend first, then archive to recycle bin — if the
+    // delete is rejected, we don't want a ghost entry for an order that
+    // was never actually removed.
+    await deleteOrder(orderId);
+    archiveToRecycleBin('order', order || { id: orderId }, `Order #${orderId}`);
     allOrders = allOrders.filter(o => o.id !== orderId);
     showMsg(msg, `Order #${orderId} moved to Recycle Bin and deleted.`, 'success');
     filterOrders();

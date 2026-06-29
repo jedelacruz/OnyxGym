@@ -105,6 +105,7 @@ function renderReports() {
         <div style="margin-top:0.85rem;padding:0.7rem 0.9rem;background:rgba(255,255,255,0.025);border-radius:var(--radius-sm)">
           <p style="margin:0;font-size:0.65rem;color:var(--text-muted);margin-bottom:0.2rem;text-transform:uppercase;letter-spacing:0.06em">Member's description</p>
           <p style="margin:0;font-size:0.82rem;white-space:pre-wrap">${escHtml(r.description)}</p>
+          ${r.imageDataUrl ? `<div style="margin-top:0.75rem"><p style="margin:0 0 0.35rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em">Photo Evidence</p><img src="${r.imageDataUrl}" alt="Report photo" style="max-width:100%;max-height:220px;border-radius:var(--radius-sm);border:1px solid var(--border);object-fit:cover;cursor:pointer" onclick="window.open(this.src,'_blank')" title="Click to open full size" /></div>` : ''}
         </div>
         ${adminNote}
       </div>`;
@@ -133,6 +134,11 @@ function confirmReportUpdate() {
     msgEl.textContent = 'Failed to update report. Please try again.';
     msgEl.style.color = '#ff5555';
     return;
+  }
+
+  // ── Push notification to the member who filed the report ──
+  if (result.userId && typeof notifyFacilityReportStatus === 'function') {
+    notifyFacilityReportStatus(result.userId, reportId, status, note);
   }
 
   allReports = getFacilityReports();

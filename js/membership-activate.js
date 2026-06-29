@@ -6,6 +6,7 @@ let pendingDetails = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   if (!requireMember()) return;
+  if (!(await requireCompleteProfile())) return;
 
   const planId = getActivatePlan();
   const plan = MEMBERSHIP_PLANS[planId] || MEMBERSHIP_PLANS.STANDARD;
@@ -19,12 +20,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('act-last').value = lastName;
     document.getElementById('act-email').value = fullUser.email || '';
     document.getElementById('act-phone').value = fullUser.phone || '';
-
-    const meta = getMemberData(user.id);
-    if (meta) {
-      document.getElementById('act-gender').value = meta.gender || '';
-      document.getElementById('act-dob').value = meta.dateOfBirth || '';
-    }
+    document.getElementById('act-gender').value = fullUser.gender || '';
+    document.getElementById('act-dob').value = fullUser.dateOfBirth || '';
   } catch (e) {
     console.error('Failed to prefill user:', e);
   }
@@ -91,7 +88,9 @@ async function handlePaymentSubmit(e) {
         phone: pendingDetails.phone,
         role: fullUser.role,
         discountType: fullUser.discountType || 'NONE',
-        password: fullUser.password
+        password: fullUser.password,
+        gender: pendingDetails.gender || '',
+        dateOfBirth: pendingDetails.dateOfBirth || ''
       });
 
       localStorage.setItem('user', JSON.stringify({
@@ -101,10 +100,7 @@ async function handlePaymentSubmit(e) {
       }));
     }
 
-    activateMembership(user.id, planId, {
-      gender: pendingDetails?.gender,
-      dateOfBirth: pendingDetails?.dateOfBirth
-    });
+    activateMembership(user.id, planId);
 
     document.getElementById('success-modal')?.classList.add('is-open');
   } catch (err) {

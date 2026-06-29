@@ -73,6 +73,26 @@ function requireMember() {
   return true;
 }
 
+// Gate pages that need a saved address/contact on file (checkout, membership
+// activation) so members fill it in once via complete-profile.html instead
+// of re-typing it every time. Returns true if profile is complete and the
+// caller should proceed; otherwise redirects and returns false.
+async function requireCompleteProfile() {
+  const user = getUser();
+  try {
+    const fullUser = await getUserById(user.id);
+    if (!fullUser.profileCompleted) {
+      const next = encodeURIComponent(window.location.pathname.split('/').pop() + window.location.search);
+      window.location.href = `complete-profile.html?next=${next}`;
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.error('Failed to verify profile status:', e);
+    return true; // don't block the user if the check itself fails
+  }
+}
+
 function getAllMemberData() {
   try {
     return JSON.parse(localStorage.getItem(MEMBER_DATA_KEY) || '{}');
@@ -90,12 +110,6 @@ function getMemberData(userId) {
     joinedDate: stored.joinedDate || null,
     expiryDate: stored.expiryDate || null,
     visits: stored.visits ?? 0,
-    gender: stored.gender || '',
-    dateOfBirth: stored.dateOfBirth || '',
-    address: stored.address || '',
-    emergencyContact: stored.emergencyContact || {
-      name: '', relationship: '', phone: '', address: ''
-    },
     emailNotifications: stored.emailNotifications !== false
   };
 }
@@ -107,7 +121,7 @@ function saveMemberData(userId, data) {
   localStorage.setItem(MEMBER_DATA_KEY, JSON.stringify(all));
 }
 
-function activateMembership(userId, planId, details = {}) {
+function activateMembership(userId, planId) {
   const plan = MEMBERSHIP_PLANS[planId];
   if (!plan) return null;
 
@@ -121,21 +135,11 @@ function activateMembership(userId, planId, details = {}) {
     joinedDate: now.toISOString(),
     expiryDate: expiry.toISOString(),
     visits: 0,
-    gender: details.gender || '',
-    dateOfBirth: details.dateOfBirth || '',
-    address: details.address || '',
-    emergencyContact: details.emergencyContact || existingEmergency(userId),
     emailNotifications: true
   };
 
   saveMemberData(userId, data);
   return data;
-}
-
-function existingEmergency(userId) {
-  return getMemberData(userId)?.emergencyContact || {
-    name: '', relationship: '', phone: '', address: ''
-  };
 }
 
 function renewMembership(userId) {
@@ -249,18 +253,22 @@ function calculateDiscountAmount(subtotal, discountType) {
   return rate > 0 ? subtotal * rate : 0;
 }
 
-function calculateOrderTotals(subtotal, discountAmount = 0, discountType = null) {
-  let amount = Number(discountAmount) || 0;
-  if (!amount && discountType) {
-    amount = calculateDiscountAmount(subtotal, discountType);
+function calculateOrderTotals(subtotal, discountAmount = 0, discountType = null, voucherDiscount = 0) {
+  let personalAmount = Number(discountAmount) || 0;
+  if (!personalAmount && discountType) {
+    personalAmount = calculateDiscountAmount(subtotal, discountType);
   }
-  const afterDiscount = Math.max(0, subtotal - amount);
+  const voucherAmount = Math.min(Number(voucherDiscount) || 0, subtotal - personalAmount > 0 ? subtotal - personalAmount : 0);
+  const totalDiscount = Math.min(personalAmount + voucherAmount, subtotal);
+  const afterDiscount = Math.max(0, subtotal - totalDiscount);
   const taxAmount = afterDiscount * TAX_RATE;
   const totalAmount = afterDiscount + SHIPPING_COST + taxAmount;
   return {
     subtotal,
-    discountAmount: amount,
+    discountAmount: personalAmount,
     discountType: discountType || 'NONE',
+    voucherDiscount: voucherAmount,
+    totalDiscount,
     shippingCost: SHIPPING_COST,
     taxAmount,
     totalAmount
@@ -269,24 +277,6 @@ function calculateOrderTotals(subtotal, discountAmount = 0, discountType = null)
 
 function calculateCartSubtotal(items) {
   return items.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
-}
-
-function getShippingAddress(userId) {
-  const meta = getMemberData(userId) || {};
-  return meta.shippingAddress || {
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    address: meta.address || '',
-    city: '',
-    province: '',
-    zip: ''
-  };
-}
-
-function saveShippingAddress(userId, address) {
-  saveMemberData(userId, { shippingAddress: address, address: address.address || '' });
 }
 
 function getBillingAddress(userId) {
@@ -358,10 +348,13 @@ function getOrderStep(status) {
 function renderOrderSummaryEl(container, totals, items) {
   if (!container) return;
   const subtotal = totals.subtotal ?? calculateCartSubtotal(items);
-  const calc = calculateOrderTotals(subtotal, totals.discountAmount ?? 0, totals.discountType || null);
+  const calc = calculateOrderTotals(subtotal, totals.discountAmount ?? 0, totals.discountType || null, totals.voucherDiscount ?? 0);
   const discountLabel = getDiscountLabel(calc.discountType !== 'NONE' ? calc.discountType : null);
   const discountRow = calc.discountAmount > 0
     ? `<div class="shop-summary-row shop-summary-discount"><span>${memberEscHtml(discountLabel)}</span><span>-${formatMoney(calc.discountAmount)}</span></div>`
+    : '';
+  const voucherRow = calc.voucherDiscount > 0
+    ? `<div class="shop-summary-row shop-summary-discount"><span>Voucher${totals.voucherCode ? ' (' + memberEscHtml(totals.voucherCode) + ')' : ''}</span><span>-${formatMoney(calc.voucherDiscount)}</span></div>`
     : '';
   container.innerHTML = `
     <p class="shop-summary-title">Order Summary</p>
@@ -376,6 +369,7 @@ function renderOrderSummaryEl(container, totals, items) {
     <div class="shop-summary-divider"></div>
     <div class="shop-summary-row"><span>Subtotal</span><span>${formatMoney(calc.subtotal)}</span></div>
     ${discountRow}
+    ${voucherRow}
     <div class="shop-summary-row"><span>Shipping</span><span>${formatMoney(calc.shippingCost)}</span></div>
     <div class="shop-summary-row"><span>Tax (12%)</span><span>${formatMoney(calc.taxAmount)}</span></div>
     <div class="shop-summary-row shop-summary-total"><span>Total</span><span>${formatMoney(calc.totalAmount)}</span></div>

@@ -8,6 +8,8 @@ const STATUS_COLORS = {
   REJECTED: { bg: 'rgba(255,50,50,0.12)',  color: '#ff5555' }
 };
 
+let refundImageDataUrl = null;
+
 document.addEventListener('DOMContentLoaded', async () => {
   if (!requireMember()) return;
 
@@ -18,6 +20,41 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Render existing refund requests
   renderRefundList(user.id);
+
+  // Image upload preview
+  const imageInput = document.getElementById('refund-image');
+  const previewWrap = document.getElementById('refund-image-preview');
+  const thumb = document.getElementById('refund-image-thumb');
+  const removeBtn = document.getElementById('btn-remove-refund-image');
+
+  imageInput?.addEventListener('change', () => {
+    const file = imageInput.files[0];
+    if (!file) { refundImageDataUrl = null; previewWrap.style.display = 'none'; return; }
+    if (!file.type.startsWith('image/')) {
+      showRefundMsg(document.getElementById('refund-submit-msg'), 'Please select a valid image file.', 'error');
+      imageInput.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      showRefundMsg(document.getElementById('refund-submit-msg'), 'Image must be under 5 MB.', 'error');
+      imageInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+      refundImageDataUrl = e.target.result;
+      thumb.src = refundImageDataUrl;
+      previewWrap.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  });
+
+  removeBtn?.addEventListener('click', () => {
+    refundImageDataUrl = null;
+    imageInput.value = '';
+    previewWrap.style.display = 'none';
+    thumb.src = '';
+  });
 
   document.getElementById('btn-submit-refund')?.addEventListener('click', () => {
     handleSubmitRefund(user);
@@ -41,7 +78,7 @@ async function loadOrderSelect(user) {
           year: 'numeric', month: 'short', day: 'numeric'
         });
         const amount = '₱' + Number(o.totalAmount || 0).toLocaleString('en-PH', { minimumFractionDigits: 2 });
-        return `<option value="${o.id}" data-total="${o.totalAmount || 0}">#${o.id} — ${date} — ${amount} (${o.status})</option>`;
+        return `<option value="${o.id}" data-total="${o.totalAmount || 0}" data-status="${o.status}">#${o.id} — ${date} — ${amount} (${o.status})</option>`;
       }).join('');
   } catch (e) {
     select.innerHTML = '<option value="">Failed to load orders</option>';
@@ -64,6 +101,12 @@ function handleSubmitRefund(user) {
     return;
   }
 
+  // Require photo proof
+  if (!refundImageDataUrl) {
+    showRefundMsg(msgEl, 'Please attach a supporting photo as proof (e.g. damaged item, wrong shipment).', 'error');
+    return;
+  }
+
   // Check if a refund already exists for this order
   const existing = getRefundsForUser(user.id).find(r => String(r.orderId) === String(orderId));
   if (existing) {
@@ -74,12 +117,19 @@ function handleSubmitRefund(user) {
   const selectedOption = select.options[select.selectedIndex];
   const orderTotal = parseFloat(selectedOption?.dataset?.total || 0);
 
-  submitRefundRequest(user.id, orderId, reason, orderTotal);
+  submitRefundRequest(user.id, orderId, reason, orderTotal, refundImageDataUrl);
   showRefundMsg(msgEl, `✓ Refund request for Order #${orderId} submitted. We'll review it within 2–3 business days.`, 'success');
 
   // Reset form
   select.value = '';
   reasonEl.value = '';
+  refundImageDataUrl = null;
+  const imageInput = document.getElementById('refund-image');
+  if (imageInput) imageInput.value = '';
+  const previewWrap = document.getElementById('refund-image-preview');
+  const thumb = document.getElementById('refund-image-thumb');
+  if (previewWrap) previewWrap.style.display = 'none';
+  if (thumb) thumb.src = '';
 
   // Re-render list
   renderRefundList(user.id);
@@ -115,6 +165,9 @@ function renderRefundList(userId) {
     const amount = r.orderTotal
       ? `<p style="margin:0;font-size:0.75rem;color:var(--text-muted)">Order total: ₱${Number(r.orderTotal).toLocaleString('en-PH', { minimumFractionDigits: 2 })}</p>`
       : '';
+    const photoLine = r.imageDataUrl
+      ? `<div style="margin-top:0.75rem"><p style="margin:0 0 0.35rem;font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em">Supporting Photo</p><img src="${r.imageDataUrl}" alt="Refund proof photo" style="max-width:100%;max-height:200px;border-radius:var(--radius-sm);border:1px solid var(--border);object-fit:cover;cursor:pointer" onclick="window.open(this.src,'_blank')" title="Click to view full size" /></div>`
+      : '';
 
     return `
       <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1.25rem;margin-bottom:0.75rem">
@@ -130,6 +183,7 @@ function renderRefundList(userId) {
           </div>
         </div>
         <p style="margin:0;font-size:0.82rem;color:var(--text-main);white-space:pre-wrap">${memberEscHtml(r.reason)}</p>
+        ${photoLine}
         ${adminNote}
       </div>`;
   }).join('');

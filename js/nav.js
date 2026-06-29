@@ -71,6 +71,7 @@
           <a href="contact.html"${isActive('contact.html')}>Contact</a>
         </div>
         <div class="nav-actions" style="gap:0.6rem">
+          <span id="nav-notif-bell"></span>
           <a href="member-cart.html" id="nav-cart-btn" title="Cart" style="display:inline-flex;align-items:center;gap:0.35rem;color:var(--text-main);text-decoration:none;font-size:0.7rem;font-weight:700;letter-spacing:0.08em;border:1px solid var(--border);border-radius:999px;padding:0.3rem 0.75rem;">
             ${cartSVG}<span id="nav-cart-count">0</span>
           </a>
@@ -109,6 +110,7 @@
     { href: 'admin-inventory.html', label: 'Inventory' },
     { href: 'admin-customers.html', label: 'Customers' },
     { href: 'admin-orders.html', label: 'Orders' },
+    { href: 'admin-vouchers.html', label: 'Vouchers' },
     { href: 'admin-audit.html', label: 'Audit' }
   ];
 
@@ -162,11 +164,20 @@
 
   if (!user) target.innerHTML = guestNav();
   else if (role === 'ADMIN') target.innerHTML = adminNav();
-  else { target.innerHTML = customerNav(); loadCartCount(); }
+  else {
+    target.innerHTML = customerNav();
+    loadCartCount();
+    // Render notification bell for logged-in customer
+    const bellContainer = document.getElementById('nav-notif-bell');
+    if (bellContainer && typeof renderNotifBell === 'function') {
+      renderNotifBell(bellContainer, user.id);
+      startNotifPolling(user.id);
+    }
+  }
 
   // ── Logout ──
-  document.getElementById('nav-logout-btn')?.addEventListener('click', e => { e.preventDefault(); clearSession(); window.location.href = 'index.html'; });
-  document.getElementById('mobile-logout-btn')?.addEventListener('click', e => { e.preventDefault(); clearSession(); window.location.href = 'index.html'; });
+  document.getElementById('nav-logout-btn')?.addEventListener('click', e => { e.preventDefault(); if (typeof stopNotifPolling === 'function') stopNotifPolling(); clearSession(); window.location.href = 'index.html'; });
+  document.getElementById('mobile-logout-btn')?.addEventListener('click', e => { e.preventDefault(); if (typeof stopNotifPolling === 'function') stopNotifPolling(); clearSession(); window.location.href = 'index.html'; });
 
   // ── Mobile menu ──
   const mobileMenu = document.getElementById('mobile-menu');

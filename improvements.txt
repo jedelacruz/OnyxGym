@@ -1,9 +1,0 @@
-- cart, it always select everything, it should have a checkbox every item so that member can choose if he wants it to be included in the order
-- should have option to cancel order
-- in the membership section, the request downgrade btn doesnt work
-- contact page doesnt work, it should send a message to the admin
-
-
-- orders page, when changing the different status, the white is dropdown and the color is white (cant see anything)
-- i created an admin account, it did not show up in audit
--permissions & access does not work for admins

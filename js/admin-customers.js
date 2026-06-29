@@ -1,5 +1,5 @@
 // ============================================
-// ONYX GYM — Admin Customers (CRUD Users)
+// ONYX GYM — Admin Customers (CRUD Users + Membership Management)
 // ============================================
 
 let allCustomers = [];
@@ -10,6 +10,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btn-add-customer')?.addEventListener('click', () => openCustomerModal());
   document.getElementById('customer-form')?.addEventListener('submit', handleCustomerSubmit);
   document.getElementById('customers-search')?.addEventListener('input', e => renderCustomers(e.target.value));
+
+  // Suspend modal confirm
+  document.getElementById('btn-confirm-suspend')?.addEventListener('click', handleConfirmSuspend);
+
+  initModalClose();
 });
 
 async function loadCustomers() {
@@ -39,25 +44,47 @@ function renderCustomers(query = '') {
     : allCustomers;
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" class="admin-empty">No customers found.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="admin-empty">No customers found.</td></tr>`;
     return;
   }
 
-  tbody.innerHTML = filtered.map(u => `
-    <tr>
-      <td><strong>${escHtml(u.fullName)}</strong></td>
-      <td>${escHtml(u.email)}</td>
-      <td>${escHtml(u.phone || '—')}</td>
-      <td>${escHtml(u.discountType || 'NONE')}</td>
-      <td>${formatDate(u.createdAt).split(',')[0]}</td>
-      <td>
-        <div class="admin-table-actions">
-          <button class="admin-btn admin-btn--ghost admin-btn--sm" onclick="editCustomer(${u.id})">Edit</button>
-          <button class="admin-btn admin-btn--danger admin-btn--sm" onclick="removeCustomer(${u.id}, '${escJs(u.fullName)}')">Delete</button>
-        </div>
-      </td>
-    </tr>
-  `).join('');
+  tbody.innerHTML = filtered.map(u => {
+    const memStatus = getEffectiveMembershipStatus(u.id);
+    const override = getMembershipOverride(u.id);
+
+    const statusStyles = {
+      ACTIVE:     'background:rgba(0,255,100,0.12);color:#00cc66',
+      SUSPENDED:  'background:rgba(255,50,50,0.12);color:#ff5555',
+      INACTIVE:   'background:rgba(255,255,255,0.06);color:var(--text-muted)',
+    };
+    const statusStyle = statusStyles[memStatus] || statusStyles.INACTIVE;
+    const statusBadge = `<span style="font-size:0.65rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:999px;text-transform:uppercase;letter-spacing:0.06em;${statusStyle}">${memStatus}</span>`;
+    const suspendTip = override ? ` title="Suspended: ${escHtml(override.reason || 'No reason given')}"` : '';
+
+    const suspendBtn = memStatus === 'SUSPENDED'
+      ? `<button class="admin-btn admin-btn--sm" onclick="unsuspendCustomer(${u.id}, '${escJs(u.fullName)}')">Unsuspend</button>`
+      : (memStatus === 'ACTIVE'
+        ? `<button class="admin-btn admin-btn--danger admin-btn--sm" onclick="openSuspendModal(${u.id}, '${escJs(u.fullName)}')">Suspend</button>`
+        : '');
+
+    return `
+      <tr>
+        <td><strong>${escHtml(u.fullName)}</strong></td>
+        <td>${escHtml(u.email)}</td>
+        <td>${escHtml(u.phone || '—')}</td>
+        <td>${escHtml(u.discountType || 'NONE')}</td>
+        <td${suspendTip}>${statusBadge}</td>
+        <td>${formatDate(u.createdAt).split(',')[0]}</td>
+        <td>
+          <div class="admin-table-actions">
+            <button class="admin-btn admin-btn--ghost admin-btn--sm" onclick="editCustomer(${u.id})">Edit</button>
+            ${suspendBtn}
+            <button class="admin-btn admin-btn--danger admin-btn--sm" onclick="removeCustomer(${u.id}, '${escJs(u.fullName)}')">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
 }
 
 function openCustomerModal(user = null) {
@@ -121,10 +148,47 @@ async function removeCustomer(id, name) {
   const msg = document.getElementById('customers-msg');
   try {
     const user = allCustomers.find(u => u.id === id);
-    await deleteUserSafe(id, user || { id, fullName: name });
+    // Delete from backend first, then archive to recycle bin — if the
+    // delete is rejected (e.g. the user has order history), we don't
+    // want a ghost entry for someone who was never actually removed.
+    await deleteUser(id);
+    archiveToRecycleBin('user', user || { id, fullName: name }, name);
     showMsg(msg, `"${name}" moved to Recycle Bin and deleted.`, 'success');
     await loadCustomers();
   } catch (err) {
     showMsg(msg, 'Failed to delete customer. ' + (err.message || ''), 'error');
   }
 }
+
+// ---- Membership Suspend / Unsuspend ----
+
+function openSuspendModal(userId, fullName) {
+  document.getElementById('suspend-user-id').value = userId;
+  document.getElementById('suspend-user-name').textContent = `Suspend membership for: ${fullName}`;
+  document.getElementById('suspend-reason').value = '';
+  document.getElementById('suspend-msg').textContent = '';
+  openModal('suspend-modal');
+}
+
+function handleConfirmSuspend() {
+  const userId = document.getElementById('suspend-user-id').value;
+  const reason = document.getElementById('suspend-reason').value.trim();
+  const msgEl = document.getElementById('suspend-msg');
+
+  suspendMembership(userId, reason);
+  closeModal('suspend-modal');
+
+  const msg = document.getElementById('customers-msg');
+  const user = allCustomers.find(u => String(u.id) === String(userId));
+  showMsg(msg, `Membership for "${user?.fullName || 'User #' + userId}" has been suspended.`, 'success');
+  renderCustomers(document.getElementById('customers-search')?.value || '');
+}
+
+function unsuspendCustomer(userId, fullName) {
+  if (!confirm(`Restore membership for "${fullName}"?`)) return;
+  unsuspendMembership(userId);
+  const msg = document.getElementById('customers-msg');
+  showMsg(msg, `Membership for "${fullName}" has been restored.`, 'success');
+  renderCustomers(document.getElementById('customers-search')?.value || '');
+}
+

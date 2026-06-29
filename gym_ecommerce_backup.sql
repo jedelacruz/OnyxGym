@@ -1,1 +1,0 @@
-SELECT * FROM gym_ecommerce.users;

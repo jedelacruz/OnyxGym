@@ -46,6 +46,16 @@
                 <textarea id="report-description" rows="4" placeholder="Describe what's broken, dirty, or unsafe…"></textarea>
               </div>
 
+              <div class="member-field" style="margin-bottom:1rem">
+                <label for="report-image">Photo Evidence <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+                <input type="file" id="report-image" accept="image/*"
+                  style="width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-main);font-family:var(--font-sans);font-size:0.875rem;padding:0.65rem 0.85rem;outline:none;box-sizing:border-box;cursor:pointer" />
+                <div id="report-image-preview" style="margin-top:0.5rem;display:none">
+                  <img id="report-image-thumb" src="" alt="Preview" style="max-width:100%;max-height:180px;border-radius:var(--radius-sm);border:1px solid var(--border);object-fit:cover" />
+                  <button type="button" id="btn-remove-report-image" style="display:block;margin-top:0.35rem;background:none;border:none;color:#ff5555;font-size:0.75rem;cursor:pointer;padding:0">✕ Remove photo</button>
+                </div>
+              </div>
+
               <div id="report-submit-msg" style="font-size:0.82rem;margin-bottom:0.75rem;min-height:1.2em"></div>
               <button type="button" id="btn-submit-report" class="cta-neon">Submit Report</button>
             </div>
@@ -73,6 +83,7 @@
 
     <script src="js/site.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/notifications.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/member-common.js"></script>
     <script src="js/member-reports.js"></script>

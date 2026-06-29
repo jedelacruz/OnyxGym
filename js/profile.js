@@ -14,14 +14,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     const fullUser = await getUserById(user.id);
     const meta = getMemberData(user.id) || {};
     const plan = meta.plan ? MEMBERSHIP_PLANS[meta.plan] : null;
+    const addressParts = [fullUser.address, fullUser.city, fullUser.province, fullUser.zipCode].filter(Boolean);
 
     const fields = [
       { label: 'Full Name', value: fullUser.fullName },
       { label: 'Member ID', value: formatMemberId(fullUser.id) },
       { label: 'Email Address', value: fullUser.email },
       { label: 'Contact Number', value: fullUser.phone || '—' },
-      { label: 'Gender', value: meta.gender || '—' },
-      { label: 'Date of Birth', value: meta.dateOfBirth ? formatDisplayDate(meta.dateOfBirth) : '—' },
+      { label: 'Address', value: addressParts.length ? addressParts.join(', ') : '—' },
+      { label: 'Gender', value: fullUser.gender || '—' },
+      { label: 'Date of Birth', value: fullUser.dateOfBirth ? formatDisplayDate(fullUser.dateOfBirth) : '—' },
       { label: 'Membership Type', value: plan ? plan.name : 'None' },
       { label: 'Joined Date', value: meta.joinedDate ? formatDisplayDate(meta.joinedDate) : formatDisplayDate(fullUser.createdAt) },
       {

@@ -67,6 +67,15 @@
     });
   }
 
+  function renderCardRating(productId) {
+    const avg = getProductAverageRating(productId);
+    const count = getProductRatingCount(productId);
+    if (!avg) {
+      return `<span class="shop-card-rating shop-card-rating--none">${renderStars(0)} <span class="shop-card-rating-label">No reviews</span></span>`;
+    }
+    return `<span class="shop-card-rating">${renderStars(avg)} <span class="shop-card-rating-label">${avg} (${count})</span></span>`;
+  }
+
   function renderCard(p, idx) {
     const outOfStock = !p.stock || p.stock <= 0;
     const img = p.imageUrl || '';
@@ -86,6 +95,7 @@
           <div>
             <p class="shop-card-cat">${escHtml(p.category || '')}</p>
             <h3 class="shop-card-title">${escHtml(p.name)}</h3>
+            ${renderCardRating(p.id)}
             <p class="shop-card-stock" style="font-size:0.7rem;color:#888;margin-top:2px;">
               ${outOfStock ? 'OUT OF STOCK' : `Stock: ${p.stock}`}
             </p>
@@ -173,6 +183,49 @@
     modalSpecs.innerHTML = product.description
       ? `<p>${escHtml(product.description)}</p>`
       : '';
+
+    // Inject rating summary below the title
+    const existingRating = modalRoot.querySelector('.shop-modal-rating-summary');
+    if (existingRating) existingRating.remove();
+    const avg = getProductAverageRating(product.id);
+    const count = getProductRatingCount(product.id);
+    const ratingSummaryEl = document.createElement('div');
+    ratingSummaryEl.className = 'shop-modal-rating-summary';
+    if (avg) {
+      ratingSummaryEl.innerHTML = `
+        <span class="shop-modal-rating-stars">${renderStars(avg)}</span>
+        <span class="shop-modal-rating-text">${avg} out of 5 <span class="shop-modal-rating-count">(${count} review${count !== 1 ? 's' : ''})</span></span>`;
+    } else {
+      ratingSummaryEl.innerHTML = `
+        <span class="shop-modal-rating-stars">${renderStars(0)}</span>
+        <span class="shop-modal-rating-text shop-modal-rating-none">No reviews yet</span>`;
+    }
+    modalTitle.insertAdjacentElement('afterend', ratingSummaryEl);
+
+    // Inject reviews list
+    const existingReviews = modalRoot.querySelector('.shop-modal-reviews');
+    if (existingReviews) existingReviews.remove();
+    const reviews = getProductReviews(product.id);
+    const reviewsEl = document.createElement('div');
+    reviewsEl.className = 'shop-modal-reviews';
+    if (reviews.length > 0) {
+      reviewsEl.innerHTML = `
+        <p class="shop-modal-reviews-heading">Customer Reviews</p>
+        <div class="shop-modal-reviews-list">
+          ${reviews.slice(0, 5).map(r => `
+            <div class="shop-review-item">
+              <div class="shop-review-header">
+                <span class="shop-review-stars">${renderStars(r.rating)}</span>
+                <span class="shop-review-date">${new Date(r.createdAt).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+              </div>
+              ${r.comment ? `<p class="shop-review-comment">${escHtml(r.comment)}</p>` : ''}
+              ${r.imageDataUrl ? `<img class="shop-review-image" src="${escHtml(r.imageDataUrl)}" alt="Review photo" />` : ''}
+            </div>
+          `).join('')}
+          ${reviews.length > 5 ? `<p class="shop-reviews-more">+${reviews.length - 5} more reviews</p>` : ''}
+        </div>`;
+    }
+    modalSpecs.insertAdjacentElement('afterend', reviewsEl);
 
     if (modalThumbs) {
       modalThumbs.innerHTML = product.images.map((src, idx) => `

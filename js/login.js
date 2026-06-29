@@ -34,7 +34,17 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.role === 'ADMIN') {
         window.location.href = 'admin.html';
       } else {
-        window.location.href = getRedirect() || 'dashboard.html';
+        const target = getRedirect() || 'dashboard.html';
+        try {
+          const fullUser = await getUserById(data.userId);
+          if (!fullUser.profileCompleted) {
+            window.location.href = `complete-profile.html?next=${encodeURIComponent(target)}`;
+            return;
+          }
+        } catch (e) {
+          console.error('Failed to check profile status:', e);
+        }
+        window.location.href = target;
       }
 
     } catch (err) {

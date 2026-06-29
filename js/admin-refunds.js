@@ -117,6 +117,7 @@ function renderRefunds() {
         <div style="margin-top:0.85rem;padding:0.7rem 0.9rem;background:rgba(255,255,255,0.025);border-radius:var(--radius-sm)">
           <p style="margin:0;font-size:0.8rem;color:var(--text-muted);margin-bottom:0.2rem;text-transform:uppercase;letter-spacing:0.06em;font-size:0.65rem">Member's reason</p>
           <p style="margin:0;font-size:0.82rem;white-space:pre-wrap">${escHtml(r.reason)}</p>
+          ${r.imageDataUrl ? `<div style="margin-top:0.75rem"><p style="margin:0 0 0.35rem;font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.06em">Supporting Photo</p><img src="${r.imageDataUrl}" alt="Refund proof" style="max-width:100%;max-height:220px;border-radius:var(--radius-sm);border:1px solid var(--border);object-fit:cover;cursor:pointer" onclick="window.open(this.src,'_blank')" title="Click to open full size" /></div>` : `<p style="margin:0.5rem 0 0;font-size:0.72rem;color:#ff5555">⚠ No photo attached</p>`}
         </div>
         ${adminNote}
       </div>`;
@@ -156,6 +157,11 @@ function confirmResolve() {
     msgEl.textContent = 'Failed to update refund. Please try again.';
     msgEl.style.color = '#ff5555';
     return;
+  }
+
+  // ── Push notification to the customer ──
+  if (result.userId && typeof notifyRefundStatus === 'function') {
+    notifyRefundStatus(result.userId, refundId, action, note);
   }
 
   // Refresh local list

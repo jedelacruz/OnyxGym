@@ -8,9 +8,8 @@ let adminMap = {};
 document.addEventListener('DOMContentLoaded', () => {
   if (!requireAdmin()) return;
   loadAuditLogs();
-  loadContactMessages();
   document.getElementById('audit-search')?.addEventListener('input', e => renderLogs(e.target.value));
-  document.getElementById('btn-refresh-audit')?.addEventListener('click', () => { loadAuditLogs(); loadContactMessages(); });
+  document.getElementById('btn-refresh-audit')?.addEventListener('click', () => { loadAuditLogs(); });
 });
 
 async function loadAuditLogs() {
@@ -71,54 +70,4 @@ function renderLogs(query = '') {
   }).join('');
 }
 
-// ── Contact Messages ──
-const CONTACT_MSGS_KEY = 'onyx_contact_messages';
 
-function loadContactMessages() {
-  const wrap = document.getElementById('contact-msgs-wrap');
-  if (!wrap) return;
-  try {
-    const msgs = JSON.parse(localStorage.getItem(CONTACT_MSGS_KEY) || '[]');
-    if (msgs.length === 0) {
-      wrap.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem">No contact messages yet.</p>';
-      return;
-    }
-    wrap.innerHTML = `<div style="display:flex;flex-direction:column;gap:0.75rem">` +
-      msgs.map((m, idx) => `
-        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1rem;position:relative">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap">
-            <div>
-              <p style="margin:0;font-weight:700;font-size:0.85rem">${escHtml(m.name)} <span style="color:var(--text-muted);font-weight:400">&lt;${escHtml(m.email)}&gt;</span></p>
-              <p style="margin:0.25rem 0 0;color:var(--text-muted);font-size:0.75rem">${formatDate(m.sentAt)}</p>
-            </div>
-            <div style="display:flex;gap:0.5rem;align-items:center">
-              ${m.status === 'UNREAD' ? '<span style="background:rgba(204,255,0,0.15);color:var(--accent);font-size:0.65rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:999px;text-transform:uppercase">New</span>' : ''}
-              <button class="admin-btn admin-btn--ghost admin-btn--sm" onclick="markContactRead(${idx})">Mark Read</button>
-              <button class="admin-btn admin-btn--danger admin-btn--sm" onclick="deleteContactMsg(${idx})">Delete</button>
-            </div>
-          </div>
-          <p style="margin:0.75rem 0 0;font-size:0.85rem;color:var(--text-main);white-space:pre-wrap">${escHtml(m.message)}</p>
-        </div>`
-      ).join('') + '</div>';
-  } catch {
-    wrap.innerHTML = '<p style="color:var(--text-muted);font-size:0.85rem">Failed to load messages.</p>';
-  }
-}
-
-function markContactRead(idx) {
-  try {
-    const msgs = JSON.parse(localStorage.getItem(CONTACT_MSGS_KEY) || '[]');
-    if (msgs[idx]) { msgs[idx].status = 'READ'; localStorage.setItem(CONTACT_MSGS_KEY, JSON.stringify(msgs)); }
-  } catch {}
-  loadContactMessages();
-}
-
-function deleteContactMsg(idx) {
-  if (!confirm('Delete this contact message?')) return;
-  try {
-    const msgs = JSON.parse(localStorage.getItem(CONTACT_MSGS_KEY) || '[]');
-    msgs.splice(idx, 1);
-    localStorage.setItem(CONTACT_MSGS_KEY, JSON.stringify(msgs));
-  } catch {}
-  loadContactMessages();
-}

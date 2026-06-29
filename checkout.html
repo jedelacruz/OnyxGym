@@ -216,6 +216,14 @@
 
             <aside class="shop-summary-panel">
               <div id="checkout-summary"></div>
+              <div class="member-field" style="margin-top:1rem">
+                <label for="voucher-code">Voucher Code</label>
+                <div style="display:flex;gap:0.5rem">
+                  <input type="text" id="voucher-code" placeholder="Enter code" style="text-transform:uppercase;flex:1" />
+                  <button type="button" class="member-btn member-btn--ghost member-btn--sm" id="btn-apply-voucher" style="flex-shrink:0">Apply</button>
+                </div>
+                <p id="voucher-msg" style="margin:0.5rem 0 0;font-size:0.75rem"></p>
+              </div>
             </aside>
           </div>
         </div>
@@ -233,6 +241,7 @@
 
     <script src="js/site.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/notifications.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/member-common.js"></script>
     <script src="js/checkout.js"></script>
