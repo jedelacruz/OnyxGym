@@ -110,13 +110,20 @@ function getMemberData(userId) {
     joinedDate: stored.joinedDate || null,
     expiryDate: stored.expiryDate || null,
     visits: stored.visits ?? 0,
-    emailNotifications: stored.emailNotifications !== false
+    emailNotifications: stored.emailNotifications !== false,
+    loyaltyPoints: stored.loyaltyPoints ?? 0,
+    billingAddress: stored.billingAddress || null,
+    billingSameAsShipping: stored.billingSameAsShipping ?? false
   };
 }
 
 function saveMemberData(userId, data) {
   const all = getAllMemberData();
-  const existing = getMemberData(userId) || {};
+  // Merge against the RAW stored record, not the normalized getMemberData()
+  // whitelist — otherwise fields it doesn't surface (loyaltyPoints,
+  // billingAddress, billingSameAsShipping, etc.) get silently dropped
+  // every time any membership field is saved.
+  const existing = all[String(userId)] || {};
   all[String(userId)] = { ...existing, ...data };
   localStorage.setItem(MEMBER_DATA_KEY, JSON.stringify(all));
 }

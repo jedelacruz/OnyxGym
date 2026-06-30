@@ -150,7 +150,7 @@ function viewOrderItems(orderId) {
       return `
         <tr>
           <td>
-            ${item.product?.imageUrl ? `<img src="${escHtml(item.product.imageUrl)}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;margin-right:0.5rem;vertical-align:middle">` : ''}
+            ${item.product?.imageUrl ? `<img src="${escHtml(resolveImageUrl(item.product.imageUrl))}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;margin-right:0.5rem;vertical-align:middle">` : ''}
             <strong>${escHtml(name)}</strong>
           </td>
           <td style="color:var(--text-muted);font-size:0.8rem">${escHtml(category)}</td>

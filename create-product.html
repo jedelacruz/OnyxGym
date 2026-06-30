@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="color-scheme" content="dark" />
+    <title>Add Product — Admin — TITAN / ONYX</title>
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/admin.css" />
+  </head>
+  <body>
+    <div class="scroll-progress" aria-hidden="true"></div>
+    <div class="cursor-trail" aria-hidden="true"></div>
+    <div class="cursor-dot" aria-hidden="true"></div>
+
+    <div class="site">
+      <div id="main-nav"></div>
+
+      <main class="page-inner">
+        <div class="admin-layout">
+          <aside id="admin-sidebar" class="admin-sidebar"></aside>
+
+          <div class="admin-main admin-form-page">
+            <a href="admin-inventory.html" class="admin-back-link">← Back to Inventory</a>
+            <p class="admin-breadcrumb" id="form-breadcrumb">Admin / Inventory / <span>Add Product</span></p>
+            <header class="admin-header">
+              <h1 class="admin-title" id="form-title">ADD PRODUCT</h1>
+              <p class="admin-desc">Add a new item to the shop catalog.</p>
+            </header>
+
+            <div id="form-loading" class="admin-loading" style="display:none">Loading product...</div>
+            <div id="form-error" class="admin-error" style="display:none"></div>
+            <div id="form-msg" class="admin-msg"></div>
+
+            <form class="admin-form" id="product-form">
+              <input type="hidden" id="product-id" />
+
+              <div class="admin-field">
+                <label for="product-name">Name</label>
+                <input type="text" id="product-name" required placeholder="e.g. Adjustable Dumbbell Set" />
+              </div>
+
+              <div class="admin-field">
+                <label for="product-description">Description</label>
+                <textarea id="product-description" rows="3" placeholder="Short product description"></textarea>
+              </div>
+
+              <div class="admin-field-row">
+                <div class="admin-field">
+                  <label for="product-price">Price (₱)</label>
+                  <input type="number" id="product-price" min="0" step="0.01" required placeholder="0.00" />
+                </div>
+                <div class="admin-field">
+                  <label for="product-stock">Stock</label>
+                  <input type="number" id="product-stock" min="0" required placeholder="0" />
+                </div>
+              </div>
+
+              <div class="admin-field-row">
+                <div class="admin-field">
+                  <label for="product-category">Category</label>
+                  <select id="product-category" required>
+                    <option value="Strength">Strength</option>
+                    <option value="Cardio">Cardio</option>
+                    <option value="Supplements">Supplements</option>
+                  </select>
+                </div>
+                <div class="admin-field">
+                  <label for="product-active">Status</label>
+                  <select id="product-active">
+                    <option value="true">Active</option>
+                    <option value="false">Inactive</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="admin-field">
+                <label>Product Image</label>
+                <!-- File upload — uses a <label for="..."> instead of a wrapping
+                     div's onclick="...click()" proxy. A label natively opens its
+                     associated file input with no JS involved, which sidesteps
+                     a reload bug some browsers/extensions exhibit when a hidden
+                     file input is opened only via a synthetic .click() call. -->
+                <label id="product-image-upload-wrap" for="product-image-file" style="display:block;border:2px dashed var(--border);border-radius:var(--radius-sm);padding:1rem;text-align:center;cursor:pointer;transition:border-color 0.2s;position:relative">
+                  <input type="file" id="product-image-file" accept="image/*" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0" />
+                  <div id="product-upload-placeholder">
+                    <div style="font-size:1.5rem;margin-bottom:0.35rem">📁</div>
+                    <p style="margin:0;font-size:0.78rem;color:var(--text-muted)">Click to upload an image</p>
+                    <p style="margin:0.2rem 0 0;font-size:0.68rem;color:var(--text-muted);opacity:0.6">JPG, PNG, WEBP — max 5MB</p>
+                  </div>
+                  <div id="product-upload-preview" style="display:none">
+                    <img id="product-image-preview-img" src="" alt="Preview" style="max-height:140px;border-radius:4px;object-fit:contain" />
+                    <p id="product-upload-filename" style="margin:0.4rem 0 0;font-size:0.7rem;color:var(--text-muted)"></p>
+                  </div>
+                </label>
+                <!-- OR divider -->
+                <div style="display:flex;align-items:center;gap:0.6rem;margin:0.65rem 0">
+                  <div style="flex:1;height:1px;background:var(--border)"></div>
+                  <span style="font-size:0.65rem;font-weight:700;letter-spacing:0.08em;color:var(--text-muted);text-transform:uppercase">or use URL</span>
+                  <div style="flex:1;height:1px;background:var(--border)"></div>
+                </div>
+                <input type="text" id="product-image" placeholder="https://... or assets/images/shop/..." autocomplete="off" />
+                <!-- Hidden field to carry the final resolved value (base64 or URL) -->
+                <input type="hidden" id="product-image-resolved" />
+                <div id="product-image-preview" style="display:none;margin-top:0.65rem">
+                  <p style="margin:0 0 0.35rem;font-size:0.65rem;font-weight:700;letter-spacing:0.08em;color:var(--text-muted);text-transform:uppercase">Preview</p>
+                </div>
+              </div>
+
+              <div class="admin-form-actions">
+                <a href="admin-inventory.html" class="admin-btn admin-btn--ghost">Cancel</a>
+                <button type="submit" class="admin-btn" id="product-submit-btn">Save Product</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-inner">
+          <div class="footer-brand-col">
+            <h2 class="footer-brand">TITAN<span class="nav-accent">/</span>ONYX</h2>
+            <p class="footer-copy">The ultimate performance destination for those who refuse to accept common limitations.</p>
+          </div>
+        </div>
+        <p class="footer-legal">Obsidian Protocol Enabled © 2026 | TITAN ONYX PH</p>
+      </footer>
+    </div>
+
+    <script src="js/site.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/notifications.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/create-product.js"></script>
+  </body>
+</html>

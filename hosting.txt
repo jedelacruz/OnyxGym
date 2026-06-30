@@ -1,0 +1,11 @@
+railway
+
+MYSQLHOST = mysql.railway.internal
+
+MYSQLPORT = 3306
+
+MYSQLDATABASE = railway
+
+MYSQLUSER = root
+
+MYSQLPASSWORD = ggVLtfYeAiZLwcEHWJwXlRfgfUCNtWDN

@@ -62,7 +62,7 @@
         price: formatMoney(p.price),
         description: p.description || '',
         stock: p.stock,
-        images: p.imageUrl ? [p.imageUrl] : []
+        images: p.imageUrl ? [resolveImageUrl(p.imageUrl)] : []
       };
     });
   }
@@ -78,7 +78,7 @@
 
   function renderCard(p, idx) {
     const outOfStock = !p.stock || p.stock <= 0;
-    const img = p.imageUrl || '';
+    const img = resolveImageUrl(p.imageUrl || '');
     return `
       <article class="shop-card${reduceMotion ? '' : ' stagger-item'}"
         data-product-id="${p.id}"

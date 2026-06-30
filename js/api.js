@@ -4,6 +4,35 @@
 // ============================================
 
 const API = 'http://localhost:8080/api';
+// Origin only (no /api) — used to resolve image paths the backend returns,
+// e.g. "/uploads/products/xxx.png". Those paths are written by
+// UploadController and only exist on the backend's own disk, so an <img>
+// needs them prefixed with the backend's origin to load correctly.
+const API_ORIGIN = API.replace(/\/api\/?$/, '');
+
+// Turns a possibly-relative image path from the backend into a URL a
+// browser can actually load, regardless of how *this* page was opened
+// (served from a dev server, opened directly as a file://, hosted
+// elsewhere, etc).
+//
+// Two kinds of paths show up in product.imageUrl:
+//   1. "/uploads/products/xxx.png" — written by UploadController, only
+//      exists on the BACKEND's disk (see app.upload-dir). These need the
+//      backend origin prefixed or the browser will try (and fail) to load
+//      them from wherever the current page is hosted.
+//   2. "assets/images/shop/..." — relative paths into the FRONTEND's own
+//      assets folder (used by seed data and anything not uploaded through
+//      the admin form). These already resolve correctly relative to the
+//      current page and must NOT be rewritten to the backend origin.
+// Already-absolute URLs (http(s)://..., data:, blob:) are also left
+// untouched — those are local product photos chosen via "or use URL" in
+// the admin form.
+function resolveImageUrl(url) {
+  if (!url) return '';
+  if (/^(https?:|data:|blob:)/i.test(url)) return url;
+  if (url.startsWith('/uploads/')) return API_ORIGIN + url;
+  return url;
+}
 
 // Helper - get token from storage
 function getToken() {
@@ -154,6 +183,10 @@ async function getProducts() {
 
 async function getAllProductsAdmin() {
   return apiFetch('/products/admin/all');
+}
+
+async function getProductAdmin(id) {
+  return apiFetch(`/products/${id}`);
 }
 
 // ============================================
@@ -415,6 +448,37 @@ async function getMyOrders() {
 // ============================================
 // ADMIN — PRODUCTS
 // ============================================
+
+// Uploads an image file and returns the URL the server saved it at.
+// Bypasses apiFetch because that forces Content-Type: application/json —
+// multipart bodies need the browser to set their own boundary header.
+// (Previously the form read the file into a base64 data: URL and sent
+// that as imageUrl directly on the product JSON. That string is many KB
+// to several MB long, which both overflowed products.image_url
+// (VARCHAR(500)) and could exceed the server's request size limit —
+// causing the "Failed to save product... 500 Internal Server Error".)
+async function uploadProductImage(file) {
+  const headers = {};
+  const token = getToken();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch(`${API}/uploads/product-image`, {
+    method: 'POST',
+    headers,
+    body: formData
+  });
+  if (!res.ok) {
+    let message = res.statusText;
+    try {
+      const errBody = await res.json();
+      message = errBody.error || message;
+    } catch (_) { /* not JSON, fall back to statusText */ }
+    throw new Error(message);
+  }
+  const { url } = await res.json();
+  return url;
+}
 
 async function createProduct(data) {
   return apiFetch('/products', { method: 'POST', body: JSON.stringify(data) });

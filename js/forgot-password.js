@@ -56,7 +56,7 @@ async function handleEmailSubmit(e) {
     document.getElementById('fp-q3-label').textContent = questions.question3;
 
     form.style.display = 'none';
-    document.getElementById('fp-questions-form').style.display = 'flex';
+    document.getElementById('fp-questions-form').style.display = 'block';
     setLead('Answer your 3 security questions to continue.');
   } catch (err) {
     showMsg(err.message || 'No account found with that email.', 'error');
@@ -85,7 +85,7 @@ async function handleAnswersSubmit(e) {
 
     form.style.display = 'none';
     document.getElementById('fp-notify-block').style.display = 'none';
-    document.getElementById('fp-reset-form').style.display = 'flex';
+    document.getElementById('fp-reset-form').style.display = 'block';
     setLead('Verified! Set a new password for your account.');
     showMsg('', '');
   } catch (err) {

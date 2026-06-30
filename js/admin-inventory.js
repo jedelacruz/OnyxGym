@@ -8,24 +8,11 @@ let allProducts = [];
 document.addEventListener('DOMContentLoaded', () => {
   if (!requireAdmin()) return;
   loadProducts();
-  document.getElementById('btn-add-product')?.addEventListener('click', () => openProductModal());
-  document.getElementById('product-form')?.addEventListener('submit', handleProductSubmit);
+  // "+ Add Product" is a plain <a href="create-product.html"> link in the
+  // HTML — it navigates on its own, no JS wiring needed here.
   document.getElementById('inventory-search')?.addEventListener('input', filterProducts);
   document.getElementById('inventory-category-filter')?.addEventListener('change', filterProducts);
   document.getElementById('inventory-status-filter')?.addEventListener('change', filterProducts);
-
-  // Image preview in modal
-  document.getElementById('product-image')?.addEventListener('input', e => {
-    const preview = document.getElementById('product-image-preview');
-    const img = document.getElementById('product-image-preview-img');
-    const val = e.target.value.trim();
-    if (val) {
-      img.src = val;
-      preview.style.display = 'block';
-    } else {
-      preview.style.display = 'none';
-    }
-  });
 
   // Stock quick-adjust modal
   document.getElementById('btn-confirm-stock')?.addEventListener('click', applyStockAdjust);
@@ -165,7 +152,7 @@ function renderProducts(filtered) {
         <td>
           <div class="admin-product-cell">
             ${p.imageUrl
-              ? `<img src="${escHtml(p.imageUrl)}" alt="" class="admin-product-thumb" style="object-fit:cover;border-radius:4px" />`
+              ? `<img src="${escHtml(resolveImageUrl(p.imageUrl))}" alt="" class="admin-product-thumb" style="object-fit:cover;border-radius:4px" />`
               : `<div style="width:36px;height:36px;background:rgba(255,255,255,0.05);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0">📦</div>`}
             <div>
               <span class="admin-product-name">${escHtml(p.name)}</span>
@@ -202,63 +189,11 @@ function renderProducts(filtered) {
   }).join('');
 }
 
-function openProductModal(product = null) {
-  const title = document.getElementById('product-modal-title');
-  document.getElementById('product-id').value = product ? product.id : '';
-  document.getElementById('product-name').value = product ? product.name : '';
-  document.getElementById('product-description').value = product ? (product.description || '') : '';
-  document.getElementById('product-price').value = product ? product.price : '';
-  document.getElementById('product-stock').value = product ? product.stock : '';
-  document.getElementById('product-category').value = product ? product.category : 'Strength';
-  document.getElementById('product-active').value = product ? String(product.isActive) : 'true';
-  document.getElementById('product-image').value = product ? (product.imageUrl || '') : '';
-
-  // Handle image preview
-  const preview = document.getElementById('product-image-preview');
-  const previewImg = document.getElementById('product-image-preview-img');
-  if (product?.imageUrl) {
-    previewImg.src = product.imageUrl;
-    preview.style.display = 'block';
-  } else {
-    preview.style.display = 'none';
-  }
-
-  title.textContent = product ? 'Edit Product' : 'Add Product';
-  openModal('product-modal');
-}
-
+// Editing happens on the standalone create-product.html page (same form
+// used for "Add Product"), not in a modal — admin-inventory.html only has
+// the Quick Stock Adjust modal in its markup.
 function editProduct(id) {
-  const product = allProducts.find(p => p.id === id);
-  if (product) openProductModal(product);
-}
-
-async function handleProductSubmit(e) {
-  e.preventDefault();
-  const msg = document.getElementById('inventory-msg');
-  const id = document.getElementById('product-id').value;
-  const data = {
-    name: document.getElementById('product-name').value.trim(),
-    description: document.getElementById('product-description').value.trim(),
-    price: parseFloat(document.getElementById('product-price').value),
-    stock: parseInt(document.getElementById('product-stock').value, 10),
-    category: document.getElementById('product-category').value,
-    isActive: document.getElementById('product-active').value === 'true',
-    imageUrl: document.getElementById('product-image').value.trim()
-  };
-
-  try {
-    if (id) {
-      await updateProduct(id, data);
-      showMsg(msg, 'Product updated successfully.', 'success');
-    } else {
-      await createProduct(data);
-      showMsg(msg, 'Product created successfully.', 'success');
-    }
-    closeModal('product-modal');
-    await loadProducts();
-  } catch (err) {
-    showMsg(msg, 'Failed to save product. ' + (err.message || ''), 'error');
-  }
+  window.location.href = `create-product.html?id=${id}`;
 }
 
 async function removeProduct(id, name) {

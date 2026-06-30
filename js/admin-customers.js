@@ -77,6 +77,7 @@ function renderCustomers(query = '') {
         <td>${formatDate(u.createdAt).split(',')[0]}</td>
         <td>
           <div class="admin-table-actions">
+            <button class="admin-btn admin-btn--ghost admin-btn--sm" onclick="viewCustomerDetails(${u.id})">View</button>
             <button class="admin-btn admin-btn--ghost admin-btn--sm" onclick="editCustomer(${u.id})">Edit</button>
             ${suspendBtn}
             <button class="admin-btn admin-btn--danger admin-btn--sm" onclick="removeCustomer(${u.id}, '${escJs(u.fullName)}')">Delete</button>
@@ -190,5 +191,112 @@ function unsuspendCustomer(userId, fullName) {
   const msg = document.getElementById('customers-msg');
   showMsg(msg, `Membership for "${fullName}" has been restored.`, 'success');
   renderCustomers(document.getElementById('customers-search')?.value || '');
+}
+
+// ---- Customer Details (read-only, full profile) ----
+// Shows everything on the User record EXCEPT payment information —
+// there is none on this entity to begin with (password and security
+// answers are write-only and never sent to the frontend in the first
+// place; billing/payment data lives on separate order-scoped records
+// this page never touches).
+
+function viewCustomerDetails(id) {
+  const user = allCustomers.find(u => u.id === id);
+  if (!user) return;
+
+  const firstName = (user.fullName || '').split(' ')[0] || '?';
+  document.getElementById('cd-avatar').textContent = firstName.charAt(0).toUpperCase();
+  document.getElementById('cd-name').textContent = user.fullName || '—';
+  document.getElementById('cd-email').textContent = user.email || '—';
+  document.getElementById('cd-id').textContent = `Customer #${user.id}`;
+
+  const memStatus = getEffectiveMembershipStatus(user.id);
+  const memOverride = getMembershipOverride(user.id);
+  const memData = (typeof getMemberData === 'function') ? getMemberData(user.id) : null;
+
+  const hasAddress = user.address || user.city || user.province || user.zipCode;
+  const hasEmergency = user.emergencyContactName || user.emergencyContactPhone
+    || user.emergencyContactRelationship || user.emergencyContactAddress;
+
+  document.getElementById('cd-body').innerHTML = [
+
+    cdSection('Account', [
+      cdRow('Full Name', user.fullName),
+      cdRow('Email', user.email),
+      cdRow('Phone', user.phone),
+      cdRow('Role', user.role),
+      cdRow('Discount Type', user.discountType || 'NONE'),
+      cdRow('Account Created', user.createdAt ? formatDate(user.createdAt) : null),
+      cdRow('Profile Completed', user.profileCompleted ? 'Yes' : 'No')
+    ]),
+
+    cdSection('Personal Details', [
+      cdRow('Gender', user.gender),
+      cdRow('Date of Birth', user.dateOfBirth)
+    ]),
+
+    cdSection('Address', hasAddress ? [
+      cdRow('Street Address', user.address),
+      cdRow('City', user.city),
+      cdRow('Province', user.province),
+      cdRow('Zip Code', user.zipCode)
+    ] : null, 'No address on file.'),
+
+    cdSection('Emergency Contact', hasEmergency ? [
+      cdRow('Name', user.emergencyContactName),
+      cdRow('Relationship', user.emergencyContactRelationship),
+      cdRow('Phone', user.emergencyContactPhone),
+      cdRow('Address', user.emergencyContactAddress)
+    ] : null, 'No emergency contact on file.'),
+
+    cdSection('Security Questions', (user.securityQuestion1 || user.securityQuestion2 || user.securityQuestion3) ? [
+      cdRow('Question 1', user.securityQuestion1),
+      cdRow('Question 2', user.securityQuestion2),
+      cdRow('Question 3', user.securityQuestion3)
+    ] : null, 'Not set up. Answers are never shown here even when set, by design.'),
+
+    cdSection('Membership', [
+      cdRow('Status', memStatus),
+      cdRow('Plan', memData?.plan ? MEMBERSHIP_PLANS[memData.plan]?.name : 'No plan'),
+      cdRow('Joined Plan', memData?.joinedDate ? formatDate(memData.joinedDate) : null),
+      cdRow('Plan Expires', memData?.expiryDate ? formatDate(memData.expiryDate) : null),
+      cdRow('Suspension Reason', memOverride?.reason || null)
+    ])
+
+  ].join('');
+
+  document.getElementById('btn-cd-edit').onclick = () => {
+    closeModal('customer-details-modal');
+    openCustomerModal(user);
+  };
+
+  document.getElementById('customer-details-title').textContent = `Customer Details — ${firstName}`;
+  openModal('customer-details-modal');
+}
+
+// Builds one labeled section of the details view. If `rows` is falsy
+// (e.g. no address on file), shows `emptyText` instead of an empty box.
+function cdSection(title, rows, emptyText) {
+  const visibleRows = (rows || []).filter(Boolean);
+  const body = visibleRows.length
+    ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0.6rem 1rem">${visibleRows.join('')}</div>`
+    : `<p style="margin:0;font-size:0.8rem;color:var(--text-muted);font-style:italic">${escHtml(emptyText || 'Not provided.')}</p>`;
+
+  return `
+    <div>
+      <p class="admin-subsection-title" style="margin-bottom:0.6rem">${escHtml(title)}</p>
+      ${body}
+    </div>`;
+}
+
+// A single label/value pair within a section. Returns '' (so it gets
+// filtered out by cdSection) when there's genuinely nothing to show.
+function cdRow(label, value) {
+  if (value === null || value === undefined || value === '') return '';
+  return `
+    <div>
+      <p style="margin:0 0 0.15rem;font-size:0.62rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted)">${escHtml(label)}</p>
+      <p style="margin:0;font-size:0.85rem;color:var(--text-main);word-break:break-word">${escHtml(String(value))}</p>
+    </div>`;
 }
 

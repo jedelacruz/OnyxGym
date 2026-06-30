@@ -111,7 +111,7 @@ async function loadOrderDetail(orderId) {
       itemsEl.innerHTML = items.map(item => `
         <div class="order-line-item">
           ${item.imageUrl
-            ? `<img class="order-line-thumb" src="${memberEscHtml(item.imageUrl)}" alt="${memberEscHtml(item.name)}" onerror="this.style.display='none'" />`
+            ? `<img class="order-line-thumb" src="${memberEscHtml(resolveImageUrl(item.imageUrl))}" alt="${memberEscHtml(item.name)}" onerror="this.style.display='none'" />`
             : `<div class="order-line-thumb order-line-thumb--placeholder" aria-hidden="true">📦</div>`}
           <div style="flex:1">
             <p style="margin:0;font-weight:700;font-size:0.85rem">${memberEscHtml(item.name)}</p>
@@ -189,7 +189,7 @@ async function loadOrderDetail(orderId) {
           return `
             <div class="review-item-row">
               ${item.imageUrl
-                ? `<img class="review-item-thumb" src="${memberEscHtml(item.imageUrl)}" alt="" />`
+                ? `<img class="review-item-thumb" src="${memberEscHtml(resolveImageUrl(item.imageUrl))}" alt="" />`
                 : `<div class="review-item-thumb review-item-thumb--placeholder">📦</div>`}
               <div style="flex:1">
                 <p class="review-item-name">${memberEscHtml(item.name)}</p>

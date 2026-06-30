@@ -101,7 +101,7 @@ function renderCartList(items) {
     </div>`;
 
   list.innerHTML = selectAllHtml + items.map(item => {
-    const img = item.product.imageUrl || '';
+    const img = resolveImageUrl(item.product.imageUrl || '');
     const subtotal = item.product.price * item.quantity;
     const maxQty = item.product.stock > 0 ? item.product.stock : 99;
     const atMax = item.quantity >= maxQty;

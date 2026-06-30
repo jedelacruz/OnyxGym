@@ -216,13 +216,61 @@
 
             <aside class="shop-summary-panel">
               <div id="checkout-summary"></div>
-              <div class="member-field" style="margin-top:1rem">
-                <label for="voucher-code">Voucher Code</label>
-                <div style="display:flex;gap:0.5rem">
-                  <input type="text" id="voucher-code" placeholder="Enter code" style="text-transform:uppercase;flex:1" />
-                  <button type="button" class="member-btn member-btn--ghost member-btn--sm" id="btn-apply-voucher" style="flex-shrink:0">Apply</button>
+
+              <!-- Voucher — sits inside the card, below the order summary -->
+              <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem">
+                <p style="font-size:0.7rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);margin:0 0 0.4rem">Voucher Code</p>
+                <div style="display:flex;gap:0.5rem;align-items:stretch">
+                  <input
+                    type="text"
+                    id="voucher-code"
+                    placeholder="ENTER CODE"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                    style="
+                      flex:1;
+                      min-width:0;
+                      background:rgba(255,255,255,0.04);
+                      border:1px solid var(--border);
+                      border-radius:var(--radius-sm);
+                      color:var(--text-main);
+                      font-family:var(--font-sans);
+                      font-size:0.875rem;
+                      padding:0.65rem 0.85rem;
+                      outline:none;
+                      text-transform:uppercase;
+                      letter-spacing:0.08em;
+                      transition:border-color 0.2s;
+                    "
+                    onfocus="this.style.borderColor='rgba(204,255,0,0.4)'"
+                    onblur="this.style.borderColor='var(--border)'"
+                  />
+                  <button
+                    type="button"
+                    id="btn-apply-voucher"
+                    style="
+                      flex-shrink:0;
+                      background:transparent;
+                      border:1px solid var(--border);
+                      border-radius:var(--radius-sm);
+                      color:var(--text-main);
+                      font-family:var(--font-sans);
+                      font-size:0.7rem;
+                      font-weight:700;
+                      letter-spacing:0.1em;
+                      text-transform:uppercase;
+                      padding:0 1.1rem;
+                      cursor:pointer;
+                      transition:border-color 0.2s,color 0.2s;
+                      white-space:nowrap;
+                    "
+                    onmouseover="this.style.borderColor='rgba(204,255,0,0.4)';this.style.color='var(--accent)'"
+                    onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-main)'"
+                  >Apply</button>
                 </div>
-                <p id="voucher-msg" style="margin:0.5rem 0 0;font-size:0.75rem"></p>
+                <p id="voucher-msg" style="margin:0.45rem 0 0;font-size:0.72rem;min-height:1.1em"></p>
               </div>
             </aside>
           </div>
