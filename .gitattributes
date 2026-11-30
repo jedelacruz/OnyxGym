@@ -1,0 +1,16 @@
+# Keep line endings consistent (LF) for everyone in the group, on Windows or Mac.
+# Stops the "LF will be replaced by CRLF" warnings on every commit.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Never touch binary files
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.webp binary
+*.mp4 binary
+*.ico binary
