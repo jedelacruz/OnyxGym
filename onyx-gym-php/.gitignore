@@ -1,0 +1,3 @@
+# Uploaded photos (keep the folders, ignore the files)
+uploads/*/*
+!uploads/*/.gitkeep

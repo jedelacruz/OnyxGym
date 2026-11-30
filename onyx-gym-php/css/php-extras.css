@@ -1,0 +1,69 @@
+/* ============================================
+   ONYX GYM — small additions for the PHP version
+   (everything else comes from the original styles.css / member.css / admin.css)
+   ============================================ */
+
+/* Forms that wrap buttons shouldn't change layout */
+.inline-form { display: inline; margin: 0; }
+/* (shop filters use one small form per button) */
+
+/* Star picker for reviews — pure CSS radio buttons (replaces the JS star picker) */
+.php-stars {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: center;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0.25rem;
+}
+.php-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.php-stars label { cursor: pointer; line-height: 0; }
+.php-stars label polygon { fill: rgba(255, 255, 255, 0.15); transition: fill 0.15s; }
+.php-stars input:checked ~ label polygon,
+.php-stars label:hover polygon,
+.php-stars label:hover ~ label polygon { fill: #ccff00; }
+.php-stars input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* Address blocks keep their line breaks */
+.dash-address-text { white-space: pre-line; }
+
+/* Link styled like the original filter buttons */
+a.admin-btn { text-decoration: none; }
+
+/* Shop: cards and modal controls are plain links now */
+.shop-card > a.shop-card-link { display: contents; color: inherit; text-decoration: none; }
+a.shop-card-btn { text-decoration: none; text-align: center; }
+a.shop-modal-backdrop { display: block; cursor: default; }
+a.shop-modal-close { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.shop-cats a { text-decoration: none; }
+
+/* Checkout voucher box (was inline styles + JS hover handlers) */
+.voucher-input {
+  flex: 1; min-width: 0;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  padding: 0.65rem 0.85rem;
+  outline: none;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  transition: border-color 0.2s;
+}
+.voucher-input:focus { border-color: rgba(204,255,0,0.4); }
+.voucher-btn {
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  font-size: 0.7rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 0 1.1rem;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+  white-space: nowrap;
+}
+.voucher-btn:hover { border-color: rgba(204,255,0,0.4); color: var(--accent); }

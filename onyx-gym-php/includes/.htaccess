@@ -1,0 +1,2 @@
+# Block direct web access to PHP include files and config
+Require all denied
