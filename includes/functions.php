@@ -6,6 +6,10 @@
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/mail.php';
+require_once __DIR__ . '/payments.php';
+require_once __DIR__ . '/gym.php';
 
 date_default_timezone_set(APP_TIMEZONE);
 
@@ -24,12 +28,8 @@ const ORDER_STATUSES = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCEL
 const PRODUCT_CATEGORIES = ['Strength', 'Cardio', 'Supplements'];
 const PROFIT_RATE = 0.30;
 
-const PAYMENT_LABELS = [
-    'CREDIT_CARD'   => 'Credit / Debit Card',
-    'GCASH'         => 'GCash',
-    'COD'           => 'Cash on Delivery',
-    'BANK_TRANSFER' => 'Bank Transfer',
-];
+const PAYMENT_LABELS = PAY_METHOD_LABELS;
+const LOYALTY_MAX_REDEEM_RATE = 0.5;   // points can pay for up to 50% of the subtotal (1 point = ₱1)
 
 const SECURITY_QUESTIONS = [
     'What was the name of your first pet?',
@@ -57,30 +57,32 @@ const MEMBERSHIP_PLANS = [
         'id' => 'STANDARD',
         'name' => 'Standard',
         'price' => 3500,
-        'features' => ['Full Facility Access', 'AI Dashboard', 'Locker Suite', '24/7 Protocol Access'],
+        'tagline' => 'Everything you need to train on your own.',
+        'features' => ['24/7 gym floor access', 'All group classes (except Elite clinics)', 'Locker + shower access', 'Free fitness assessment', 'One membership freeze per term'],
         'access' => [
-            ['Access Hours', '24/7 Protocol'],
-            ['Telemetric Monitoring', 'Standard'],
-            ['Recovery Access', 'Basic Zone'],
-            ['Nutrient Protocol', 'Pay-per-use'],
-            ['Private Suites', '—'],
-            ['Neural Pulse Scans', 'Monthly'],
-            ['Guest Access', '—'],
+            ['Gym access', '24/7'],
+            ['Group classes', 'Unlimited (standard classes)'],
+            ['Personal training', '₱1,000 per session'],
+            ['Recovery zone', 'Sauna'],
+            ['Elite clinics', '—'],
+            ['Guest day pass', '₱500 each'],
+            ['Membership freeze', '7–30 days, once per term'],
         ],
     ],
     'ELITE' => [
         'id' => 'ELITE',
         'name' => 'Elite',
         'price' => 15000,
-        'features' => ['Everything in Standard', 'Biometric Scanning', 'Private Suites', 'Priority Telemetry', 'Unlimited Cryo + IR'],
+        'tagline' => 'Coaching, recovery and priority for serious results.',
+        'features' => ['Everything in Standard', '2 free personal training sessions / month', 'Elite-only powerlifting clinics', 'Unlimited sauna, ice bath + recovery suite', 'Monthly body composition scan', 'Priority class booking'],
         'access' => [
-            ['Access Hours', '24/7 Priority'],
-            ['Telemetric Monitoring', 'Live 1:1 Coaching'],
-            ['Recovery Access', 'Unlimited Cryo + IR'],
-            ['Nutrient Protocol', 'Full Inclusion'],
-            ['Private Suites', 'Included'],
-            ['Neural Pulse Scans', 'Weekly Precision'],
-            ['Guest Access', '2 Passes / Month'],
+            ['Gym access', '24/7'],
+            ['Group classes', 'Unlimited + Elite clinics'],
+            ['Personal training', '2 free / month, then ₱1,000'],
+            ['Recovery zone', 'Sauna, ice bath + recovery suite'],
+            ['Elite clinics', 'Included'],
+            ['Guest day pass', '₱500 each'],
+            ['Membership freeze', '7–30 days, once per term'],
         ],
     ],
 ];
@@ -322,15 +324,17 @@ function require_member(): array
 {
     $u = current_user();
     if (!$u) redirect('login.php?redirect=' . urlencode(current_page() . (empty($_SERVER['QUERY_STRING']) ? '' : '?' . $_SERVER['QUERY_STRING'])));
-    if ($u['role'] === 'ADMIN') redirect('admin.php');
+    if ($u['role'] !== 'CUSTOMER') redirect(home_for($u));
     return $u;
 }
 
-/** Admin-only page guard */
+/** Owner-only page guard (staff are sent to the front desk) */
 function require_admin(): array
 {
     $u = current_user();
-    if (!$u || $u['role'] !== 'ADMIN') redirect('login.php');
+    if (!$u) redirect('login.php?redirect=' . urlencode(current_page()));
+    if ($u['role'] === 'STAFF') { flash('error', 'That page is for the gym owner only.'); redirect('checkin.php'); }
+    if ($u['role'] !== 'ADMIN') redirect('dashboard.php');
     return $u;
 }
 
@@ -385,37 +389,32 @@ function save_membership(int $userId, array $data): void
     }
 }
 
-/** ACTIVE / SUSPENDED / INACTIVE — same rules as getEffectiveMembershipStatus() */
+/** ACTIVE / FROZEN / SUSPENDED / EXPIRED / INACTIVE */
 function membership_status(array $m): string
 {
     if ((int) $m['is_suspended']) return 'SUSPENDED';
     if (!$m['plan']) return 'INACTIVE';
+    if (is_frozen($m)) return 'FROZEN';
+    if ($m['status'] === 'EXPIRED' || ($m['status'] === 'ACTIVE' && days_left($m['expiry_date']) <= 0)) return 'EXPIRED';
     return $m['status'] ?: 'ACTIVE';
+}
+
+function membership_status_pill(string $status): string
+{
+    $styles = [
+        'ACTIVE' => 'background:rgba(0,255,136,0.12);color:#00ff88;border:1px solid rgba(0,255,136,0.3)',
+        'FROZEN' => 'background:rgba(120,180,255,0.12);color:#8cc4ff;border:1px solid rgba(120,180,255,0.3)',
+        'SUSPENDED' => 'background:rgba(255,68,68,0.12);color:#ff6b6b;border:1px solid rgba(255,68,68,0.3)',
+        'EXPIRED' => 'background:rgba(255,170,0,0.12);color:#ffb340;border:1px solid rgba(255,170,0,0.3)',
+        'INACTIVE' => 'background:rgba(255,255,255,0.06);color:#999;border:1px solid rgba(255,255,255,0.15)',
+    ];
+    return pill($status, $styles[$status] ?? $styles['INACTIVE']);
 }
 
 /** Active AND not expired */
 function membership_is_active(array $m): bool
 {
     return $m['plan'] && $m['status'] === 'ACTIVE' && !(int) $m['is_suspended'] && days_left($m['expiry_date']) > 0;
-}
-
-function activate_membership(int $userId, string $planId): void
-{
-    save_membership($userId, [
-        'plan' => $planId,
-        'status' => 'ACTIVE',
-        'joined_date' => now(),
-        'expiry_date' => date('Y-m-d H:i:s', strtotime('+30 days')),
-        'visits' => 0,
-    ]);
-}
-
-function renew_membership(int $userId): void
-{
-    $m = get_membership($userId);
-    if (!$m['plan']) return;
-    $base = $m['expiry_date'] && strtotime($m['expiry_date']) > time() ? strtotime($m['expiry_date']) : time();
-    save_membership($userId, ['status' => 'ACTIVE', 'expiry_date' => date('Y-m-d H:i:s', strtotime('+30 days', $base))]);
 }
 
 function add_loyalty_points(int $userId, int $points): void
@@ -435,11 +434,18 @@ function discount_label(?string $type): string
     return 'Discount';
 }
 
-function calc_totals(float $subtotal, string $discountType = 'NONE', float $voucherDiscount = 0): array
+/** How many points can be used on this subtotal (1 point = ₱1, max 50% of the subtotal) */
+function loyalty_redeemable(int $points, float $subtotal): int
+{
+    return max(0, min($points, (int) floor($subtotal * LOYALTY_MAX_REDEEM_RATE)));
+}
+
+function calc_totals(float $subtotal, string $discountType = 'NONE', float $voucherDiscount = 0, int $points = 0): array
 {
     $personal = round($subtotal * (DISCOUNT_RATES[$discountType] ?? 0), 2);
     $voucher = min($voucherDiscount, max(0, $subtotal - $personal));
-    $totalDiscount = min($personal + $voucher, $subtotal);
+    $pointsUsed = (int) min(loyalty_redeemable($points, $subtotal), floor(max(0, $subtotal - $personal - $voucher)));
+    $totalDiscount = min($personal + $voucher + $pointsUsed, $subtotal);
     $after = max(0, $subtotal - $totalDiscount);
     $tax = round($after * TAX_RATE, 2);
     return [
@@ -447,6 +453,8 @@ function calc_totals(float $subtotal, string $discountType = 'NONE', float $vouc
         'discount_type' => $discountType ?: 'NONE',
         'personal_discount' => $personal,
         'voucher_discount' => round($voucher, 2),
+        'points_used' => $pointsUsed,
+        'points_discount' => (float) $pointsUsed,
         'discount_amount' => round($totalDiscount, 2),
         'shipping_cost' => SHIPPING_COST,
         'tax_amount' => $tax,
@@ -539,7 +547,9 @@ function add_to_cart(int $userId, int $productId, int $qty = 1): void
 /**
  * Create an order with items, shipping/billing and payment.
  * $items = [['product_id' => 1, 'quantity' => 2], ...]
- * Stock is checked and reduced. Returns the new order id.
+ * $opts: voucher_code, points (loyalty points to redeem), shipping, billing, payment, status, created_at
+ * Product rows are locked (SELECT ... FOR UPDATE) so two buyers can't both take the last item.
+ * Works inside an existing transaction (e.g. the payment gateway). Returns the new order id.
  */
 function create_order(int $userId, array $items, array $opts = []): int
 {
@@ -547,10 +557,14 @@ function create_order(int $userId, array $items, array $opts = []): int
     $user = row('SELECT * FROM users WHERE id = ?', [$userId]);
     if (!$user) throw new RuntimeException('Customer not found.');
 
-    $pdo->beginTransaction();
+    $own = !$pdo->inTransaction();
+    if ($own) $pdo->beginTransaction();
     try {
         $lines = [];
         $subtotal = 0;
+        $ids = array_map(fn($it) => (int) $it['product_id'], $items);
+        sort($ids); // lock in a fixed order to avoid deadlocks
+        foreach (array_unique($ids) as $pid) q('SELECT id FROM products WHERE id = ? FOR UPDATE', [$pid]);
         foreach ($items as $it) {
             $p = row('SELECT * FROM products WHERE id = ?', [(int) $it['product_id']]);
             $qty = (int) $it['quantity'];
@@ -565,13 +579,21 @@ function create_order(int $userId, array $items, array $opts = []): int
         $voucherDiscount = 0;
         $voucherCode = null;
         if (!empty($opts['voucher_code'])) {
+            q('SELECT id FROM vouchers WHERE UPPER(code) = UPPER(?) FOR UPDATE', [$opts['voucher_code']]);
             $res = validate_voucher($opts['voucher_code'], $subtotal);
             $voucherDiscount = $res['discount'];
             $voucherCode = $res['voucher']['code'];
             q('UPDATE vouchers SET times_used = times_used + 1 WHERE id = ?', [$res['voucher']['id']]);
         }
 
-        $t = calc_totals(round($subtotal, 2), $user['discount_type'] ?: 'NONE', $voucherDiscount);
+        $points = 0;
+        if (!empty($opts['points'])) {
+            $balance = (int) val('SELECT loyalty_points FROM memberships WHERE user_id = ? FOR UPDATE', [$userId]);
+            $points = min((int) $opts['points'], $balance);
+        }
+
+        $t = calc_totals(round($subtotal, 2), $user['discount_type'] ?: 'NONE', $voucherDiscount, $points);
+        if ($t['points_used'] > 0) q('UPDATE memberships SET loyalty_points = loyalty_points - ? WHERE user_id = ?', [$t['points_used'], $userId]);
         $status = $opts['status'] ?? 'PENDING';
         $orderId = insert('orders', [
             'user_id' => $userId,
@@ -581,6 +603,8 @@ function create_order(int $userId, array $items, array $opts = []): int
             'personal_discount' => $t['personal_discount'],
             'voucher_code' => $voucherCode,
             'voucher_discount' => $t['voucher_discount'],
+            'points_used' => $t['points_used'],
+            'points_discount' => $t['points_discount'],
             'discount_amount' => $t['discount_amount'],
             'shipping_cost' => $t['shipping_cost'],
             'tax_amount' => $t['tax_amount'],
@@ -612,16 +636,34 @@ function create_order(int $userId, array $items, array $opts = []): int
         insert('payments', [
             'order_id' => $orderId,
             'method' => $pay['method'],
-            'status' => $pay['method'] === 'COD' ? 'PENDING' : ($pay['status'] ?? 'PAID'),
+            'status' => in_array($pay['method'], ['COD', 'BANK_TRANSFER'], true) ? 'PENDING' : ($pay['status'] ?? 'PAID'),
             'details' => $pay['details'] ?? null,
         ]);
 
-        $pdo->commit();
+        if ($own) $pdo->commit();
         return $orderId;
     } catch (Throwable $ex) {
-        $pdo->rollBack();
+        if ($own && $pdo->inTransaction()) $pdo->rollBack();
         throw $ex;
     }
+}
+
+/** After a member's order is placed: clear those cart rows, give points, notify + email the receipt */
+function after_order_placed(int $uid, int $orderId, array $items): void
+{
+    $ids = array_map(fn($i) => (int) $i['product_id'], $items);
+    if ($ids) q('DELETE FROM cart_items WHERE user_id = ? AND product_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', array_merge([$uid], $ids));
+    $o = load_order($orderId, $uid);
+    add_loyalty_points($uid, (int) floor((float) $o['total_amount'] / 100));
+    notify_order_status($uid, $orderId, 'PENDING');
+    $lines = '';
+    foreach ($o['items'] as $i) {
+        $lines .= '<tr><td style="padding:4px 0">' . e($i['product_name']) . ' × ' . (int) $i['quantity'] . '</td><td style="text-align:right">' . money($i['price'] * $i['quantity']) . '</td></tr>';
+    }
+    mail_user($uid, "Order #$orderId confirmed — " . APP_NAME, "Thanks for your order #$orderId",
+        '<table style="width:100%;font-size:14px;color:#cfcfcf">' . $lines . '<tr><td style="padding-top:10px"><strong>Total</strong></td><td style="text-align:right;padding-top:10px"><strong>' . money($o['total_amount']) . '</strong></td></tr></table>'
+        . '<p>Payment: ' . e(PAY_METHOD_LABELS[$o['payment']['method']] ?? $o['payment']['method']) . ' (' . e($o['payment']['status']) . ').<br>Estimated delivery: ' . e(fmt_long(estimated_delivery($o['created_at']))) . '.</p>',
+        'Track order', 'order-detail.php?id=' . $orderId, true);
 }
 
 /** Change status; gives stock back when cancelled, takes it again if un-cancelled. */
@@ -727,27 +769,29 @@ function notify_order_status(int $userId, int $orderId, string $status, ?string 
         'SHIPPED' => 'Your order is on its way!', 'DELIVERED' => 'Your order has been delivered.',
         'CANCELLED' => 'Your order has been cancelled.',
     ];
-    $emoji = ['PENDING' => '📋', 'PROCESSING' => '⚙️', 'SHIPPED' => '🚚', 'DELIVERED' => '✅', 'CANCELLED' => '❌'][$status] ?? '📦';
-    notify($userId, 'ORDER', "$emoji Order #$orderId — $status",
-        ($labels[$status] ?? "Status changed to $status.") . ($adminName ? " (Updated by $adminName)" : ''), 'member-orders.php');
+    notify($userId, 'ORDER', "Order #$orderId — $status",
+        ($labels[$status] ?? "Status changed to $status.") . ($adminName ? " (Updated by $adminName)" : ''), 'order-detail.php?id=' . $orderId);
+    if ($status !== 'PENDING') {
+        mail_user($userId, "Order #$orderId is $status", "Order #$orderId update", '<p>' . e($labels[$status] ?? "Status changed to $status.") . '</p>', 'View order', 'order-detail.php?id=' . $orderId);
+    }
 }
 
 function notify_membership(int $userId, string $action): void
 {
     $msgs = [
-        'ACTIVATED' => '🟢 Your membership has been activated.', 'SUSPENDED' => '🔴 Your membership has been suspended.',
-        'RENEWED' => '🔄 Your membership has been renewed.', 'UPGRADED' => '⬆️ Your membership tier has been upgraded.',
-        'RESTORED' => '🟢 Your membership suspension has been lifted.', 'UPDATED' => 'Your membership details were updated by an admin.',
+        'ACTIVATED' => 'Your membership is active. See you at the gym!', 'SUSPENDED' => 'Your membership has been suspended. Please visit the front desk.',
+        'RENEWED' => 'Your membership has been renewed.', 'UPGRADED' => 'You are now an Elite member.',
+        'RESTORED' => 'Your membership suspension has been lifted.', 'UPDATED' => 'Your membership details were updated by an admin.',
         'REMOVED' => 'Your membership plan has been removed.',
     ];
-    notify($userId, 'MEMBERSHIP', "🏋️ Membership $action", $msgs[$action] ?? 'Membership status updated.', 'membership.php');
+    notify($userId, 'MEMBERSHIP', 'Membership ' . strtolower($action), $msgs[$action] ?? 'Membership status updated.', 'membership.php');
 }
 
 function audit(string $action, string $description): void
 {
     $u = current_user();
     insert('audit_logs', [
-        'admin_id' => ($u && $u['role'] === 'ADMIN') ? $u['id'] : null,
+        'admin_id' => ($u && in_array($u['role'], ['ADMIN', 'STAFF'], true)) ? $u['id'] : null,
         'action' => $action, 'description' => $description, 'created_at' => now(),
     ]);
 }
@@ -856,6 +900,9 @@ function order_summary_html(array $items, array $t, ?string $voucherCode = null)
     if ($t['voucher_discount'] > 0) {
         $h .= '<div class="shop-summary-row shop-summary-discount"><span>Voucher' . ($voucherCode ? ' (' . e($voucherCode) . ')' : '') . '</span><span>-' . money($t['voucher_discount']) . '</span></div>';
     }
+    if (($t['points_used'] ?? 0) > 0) {
+        $h .= '<div class="shop-summary-row shop-summary-discount"><span>Loyalty points (' . number_format($t['points_used']) . ' pts)</span><span>-' . money($t['points_discount']) . '</span></div>';
+    }
     $h .= '<div class="shop-summary-row"><span>Shipping</span><span>' . money($t['shipping_cost']) . '</span></div>';
     $h .= '<div class="shop-summary-row"><span>Tax (12%)</span><span>' . money($t['tax_amount']) . '</span></div>';
     $h .= '<div class="shop-summary-row shop-summary-total"><span>Total</span><span>' . money($t['total_amount']) . '</span></div>';
@@ -898,4 +945,9 @@ function order_rows_html(array $orders, bool $withCancel = false): string
             . '<td>' . $actions . '</td></tr>';
     }
     return $h;
+}
+
+// Hourly housekeeping (auto-expiry, reminders, class sessions). Never breaks a page.
+if (PHP_SAPI !== 'cli') {
+    try { maintenance(); } catch (Throwable $ex) { error_log('ONYX maintenance: ' . $ex->getMessage()); }
 }
