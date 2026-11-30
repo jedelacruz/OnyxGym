@@ -22,7 +22,7 @@ $pageCss = ['css/member.css'];
 $footer = 'minimal';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="member-wrap receipt-wrap">
           <div class="receipt-actions no-print">
             <a href="<?= $user['role'] === 'CUSTOMER' ? 'membership.php' : 'admin-payments.php' ?>" class="member-back-link">← Back</a>

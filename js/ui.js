@@ -195,6 +195,15 @@
     });
   }
 
+  // Shop preview gallery: clicking a thumbnail swaps the main image
+  document.querySelectorAll('[data-thumb-src]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var main = document.querySelector('[data-shop-modal-main]');
+      if (main) main.src = btn.dataset.thumbSrc;
+      document.querySelectorAll('[data-thumb-src]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+    });
+  });
+
   // Print buttons
   document.querySelectorAll('[data-print]').forEach(function (btn) {
     btn.addEventListener('click', function () { window.print(); });

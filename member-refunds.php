@@ -45,12 +45,12 @@ $orders = rows('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC,
 $refunds = rows('SELECT * FROM refunds WHERE user_id = ? ORDER BY created_at DESC, id DESC', [$uid]);
 $inputStyle = 'width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-main);font-family:var(--font-sans);font-size:0.875rem;padding:0.65rem 0.85rem;outline:none;box-sizing:border-box';
 
-$pageTitle = 'Refund Requests — TITAN / ONYX';
+$pageTitle = 'Refund Requests — ONYX GYM';
 $pageCss = ['css/member.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="section-padding">
           <div class="content-wide">
             <div class="page-hero-intro text-center" style="margin-bottom:2.5rem">

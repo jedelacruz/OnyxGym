@@ -22,12 +22,12 @@ $fields = [
         : '<span class="member-badge member-badge--inactive">' . ($status === 'SUSPENDED' ? 'Suspended' : 'Inactive') . '</span>',
 ];
 
-$pageTitle = 'Profile — TITAN / ONYX';
+$pageTitle = 'Profile — ONYX GYM';
 $pageCss = ['css/member.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="member-wrap">
           <a href="dashboard.php" class="member-back-link">← Back to Dashboard</a>
           <p class="member-breadcrumb">Member / <span>Profile</span></p>

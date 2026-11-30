@@ -42,11 +42,11 @@ if (is_post()) {
     }
 }
 
-$pageTitle = 'Login — TITAN / ONYX';
+$pageTitle = 'Login — ONYX GYM';
 $bodyClass = 'page-auth';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="auth-section section-padding">
           <div class="auth-layout">
             <header class="auth-header">

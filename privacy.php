@@ -1,16 +1,16 @@
 <?php
 require __DIR__ . '/includes/functions.php';
-$pageTitle = 'Privacy — TITAN / ONYX';
+$pageTitle = 'Privacy — ONYX GYM';
 $footer = 'full';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="section-padding section--tight-bottom">
           <div class="page-hero-intro text-center">
             <span class="page-kicker">Data Protocol</span>
             <h1 class="page-title">PRIVACY</h1>
             <p class="policy-meta">Last updated · May 2026 · BGC Node 01</p>
-            <p class="uppercase-wide text-muted mb-0">How TITAN / ONYX collects, uses, and protects your information.</p>
+            <p class="uppercase-wide text-muted mb-0">How ONYX GYM collects, uses, and protects your information.</p>
           </div>
         </section>
 
@@ -19,7 +19,7 @@ require __DIR__ . '/includes/header.php';
             <article class="policy-block">
               <h2>Overview</h2>
               <p>
-                TITAN / ONYX (“we”, “our”) operates a performance facility and digital touchpoints in the Philippines. This policy explains the personal data we process when you visit our website, register interest, purchase gear, or use our membership services.
+                ONYX GYM (“we”, “our”) operates a performance facility and digital touchpoints in the Philippines. This policy explains the personal data we process when you visit our website, register interest, purchase gear, or use our membership services.
               </p>
             </article>
             <article class="policy-block">
@@ -53,7 +53,7 @@ require __DIR__ . '/includes/header.php';
             <article class="policy-block">
               <h2>Your rights</h2>
               <p>
-                Depending on applicable law, you may request access, correction, deletion, or restriction of processing. To exercise rights or ask questions, contact us at <a href="mailto:titan@onyx.lab.ph" class="auth-inline-link">titan@onyx.lab.ph</a>.
+                Depending on applicable law, you may request access, correction, deletion, or restriction of processing. To exercise rights or ask questions, contact us at <a href="mailto:hello@onyxgym.ph" class="auth-inline-link">hello@onyxgym.ph</a>.
               </p>
             </article>
           </div>

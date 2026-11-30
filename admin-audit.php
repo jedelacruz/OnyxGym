@@ -9,12 +9,12 @@ if ($q !== '') {
     $logs = array_values(array_filter($logs, fn($l) => str_contains(mb_strtolower($l['action']), $n) || str_contains(mb_strtolower((string) $l['description']), $n)));
 }
 
-$pageTitle = 'Audit Logs — Admin — TITAN / ONYX';
+$pageTitle = 'Audit Logs — Admin — ONYX GYM';
 $pageCss = ['css/admin.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="admin-layout">
 <?php require __DIR__ . '/includes/admin_sidebar.php'; ?>
           <div class="admin-main">

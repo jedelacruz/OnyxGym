@@ -150,7 +150,7 @@ $pageTitle = 'Membership — ONYX GYM';
 $pageCss = ['css/member.css'];
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
 <?php if ($isMember): ?>
         <div id="membership-member-view">
           <section class="section-padding page-hero text-center page-hero--compact">

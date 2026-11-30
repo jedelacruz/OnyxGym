@@ -207,12 +207,12 @@ if ($modal === 'add' || $modal === 'edit'):
 <?php endif;
 $afterSite = ob_get_clean();
 
-$pageTitle = 'Customers — Admin — TITAN / ONYX';
+$pageTitle = 'Customers — Admin — ONYX GYM';
 $pageCss = ['css/admin.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="admin-layout">
 <?php require __DIR__ . '/includes/admin_sidebar.php'; ?>
           <div class="admin-main">

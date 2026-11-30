@@ -1,17 +1,17 @@
 <?php
 require __DIR__ . '/includes/functions.php';
-$pageTitle = 'The Lab — TITAN / ONYX';
+$pageTitle = 'The Lab — ONYX GYM';
 $footer = 'full';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="page-hero page-hero--bleed">
           <div class="lab-hero-bg" aria-hidden="true"></div>
           <div class="page-hero-center">
             <span class="page-kicker">Facility Protocol 01</span>
             <h1 class="page-title">FORGING<BR>AREA</h1>
             <p class="page-desc page-desc--prose">
-              A 2,500sqm obsidian-grade environment designed for total metabolic dominance. Located in the heart of BGC, Manila.
+              A 2,500 sqm training floor, studios and recovery suite in the heart of BGC, Taguig. Open 24/7.
             </p>
           </div>
         </section>

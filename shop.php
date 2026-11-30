@@ -4,6 +4,7 @@
 //   ?cat=Strength&q=bench   filter (server-side)
 //   ?view=ID                open the product preview
 //   POST action=add          add to cart
+//   POST action=wish         add / remove from wishlist
 // ============================================
 require __DIR__ . '/includes/functions.php';
 
@@ -22,7 +23,7 @@ if (is_post() && post('action') === 'add') {
     verify_csrf();
     $productId = (int) post('product_id');
     if (!$user) redirect('login.php?redirect=shop.php');
-    if ($user['role'] === 'ADMIN') redirect('admin.php');
+    if ($user['role'] !== 'CUSTOMER') redirect(home_for($user));
     try {
         add_to_cart((int) $user['id'], $productId, 1);
         redirect($link(['view' => $productId, 'added' => 1]));
@@ -32,7 +33,39 @@ if (is_post() && post('action') === 'add') {
     }
 }
 
+if (is_post() && post('action') === 'wish') {
+    verify_csrf();
+    if (!$user) redirect('login.php?redirect=shop.php');
+    if ($user['role'] === 'CUSTOMER') {
+        $pid = (int) post('product_id');
+        if (val('SELECT product_id FROM wishlist WHERE user_id = ? AND product_id = ?', [$user['id'], $pid])) {
+            q('DELETE FROM wishlist WHERE user_id = ? AND product_id = ?', [$user['id'], $pid]);
+        } elseif (val('SELECT id FROM products WHERE id = ? AND is_active = 1', [$pid])) {
+            insert('wishlist', ['user_id' => $user['id'], 'product_id' => $pid, 'created_at' => now()]);
+        }
+    }
+    redirect(safe_next(post('back'), $link()));
+}
+
 $all = rows('SELECT * FROM products WHERE is_active = 1 ORDER BY id');
+$wished = $user && $user['role'] === 'CUSTOMER'
+    ? array_map('intval', array_column(rows('SELECT product_id FROM wishlist WHERE user_id = ?', [$user['id']]), 'product_id')) : [];
+$canWish = $user && $user['role'] === 'CUSTOMER';
+$heart = '<svg viewBox="0 0 24 24" fill="%s" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+
+/** Other photos in the same folder as the product image (gallery) */
+function product_gallery(?string $imageUrl): array
+{
+    if (!$imageUrl || !str_starts_with($imageUrl, 'assets/images/shop/')) return $imageUrl ? [$imageUrl] : [];
+    $dir = dirname($imageUrl);
+    $files = glob(__DIR__ . '/' . $dir . '/*.{jpg,jpeg,png,webp}', GLOB_BRACE) ?: [];
+    $out = [$imageUrl];
+    foreach ($files as $f) {
+        $rel = $dir . '/' . basename($f);
+        if ($rel !== $imageUrl && !str_contains($rel, 'lores')) $out[] = $rel;
+    }
+    return array_slice($out, 0, 6);
+}
 $ratings = product_ratings();
 $products = array_filter($all, function ($p) use ($cat, $search) {
     if ($cat !== 'All' && $p['category'] !== $cat) return false;
@@ -59,15 +92,16 @@ $cardRating = function (int $id) use ($ratings): string {
     return '<span class="shop-card-rating">' . render_stars($r['avg']) . ' <span class="shop-card-rating-label">' . $r['avg'] . ' (' . $r['count'] . ')</span></span>';
 };
 
-$pageTitle = 'Shop — TITAN / ONYX';
+$pageTitle = 'Shop — ONYX GYM';
 $siteAttrs = 'data-shop-page data-shop-api';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="section-padding shop-intro">
           <div class="mt-page-glow" aria-hidden="true"></div>
-          <span class="page-kicker">Inventory Sync</span>
-          <h1 class="page-title">THE GEAR<br />ONYX LAB</h1>
+          <span class="page-kicker">ONYX GYM Shop</span>
+          <h1 class="page-title">GEAR &amp;<br />SUPPLEMENTS</h1>
+          <p class="text-muted" style="max-width:34rem;margin:0.75rem 0 0">The equipment we train with, for your home gym. Members earn 1 loyalty point per ₱100.</p>
 
           <div class="shop-toolbar">
             <div class="shop-cats hide-scrollbar">
@@ -89,7 +123,7 @@ require __DIR__ . '/includes/header.php';
                   <circle cx="11" cy="11" r="8" />
                   <line x1="21" y1="21" x2="16.65" y2="16.65" />
                 </svg>
-                <input type="search" name="q" value="<?= e($search) ?>" placeholder="SCAN INVENTORY..." autocomplete="off" />
+                <input type="search" name="q" value="<?= e($search) ?>" placeholder="Search products…" autocomplete="off" aria-label="Search products" />
               </div>
               <button type="submit" class="shop-filter-btn" aria-label="Search">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" opacity="0.4" aria-hidden="true">
@@ -104,7 +138,23 @@ require __DIR__ . '/includes/header.php';
           <div class="shop-grid<?= $products ? '' : ' is-collapsed' ?>" id="shop-grid">
 <?php foreach ($products as $p):
     $out = (int) $p['stock'] <= 0; ?>
-            <article class="shop-card" data-product-id="<?= (int) $p['id'] ?>"<?= $out ? ' style="opacity:0.5"' : '' ?>>
+            <article class="shop-card" data-product-id="<?= (int) $p['id'] ?>"<?= $out ? ' style="opacity:0.55"' : '' ?>>
+              <div class="shop-card-badges">
+<?php if ($out): ?>
+                <span class="chip chip--danger">Sold out</span>
+<?php elseif ((int) $p['stock'] <= LOW_STOCK_THRESHOLD): ?>
+                <span class="chip chip--warn">Only <?= (int) $p['stock'] ?> left</span>
+<?php endif; ?>
+              </div>
+<?php if ($canWish): $on = in_array((int) $p['id'], $wished, true); ?>
+              <form method="post" class="shop-wish">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="wish" />
+                <input type="hidden" name="product_id" value="<?= (int) $p['id'] ?>" />
+                <input type="hidden" name="back" value="<?= e($link()) ?>" />
+                <button type="submit" class="<?= $on ? 'is-on' : '' ?>" aria-pressed="<?= $on ? 'true' : 'false' ?>" aria-label="<?= $on ? 'Remove from' : 'Save to' ?> wishlist: <?= e($p['name']) ?>"><?= sprintf($heart, $on ? 'currentColor' : 'none') ?></button>
+              </form>
+<?php endif; ?>
               <a class="shop-card-link" href="<?= e($link(['view' => $p['id']])) ?>">
                 <div class="shop-card-media">
                   <img src="<?= e($p['image_url']) ?>" loading="lazy" decoding="async" alt="<?= e($p['name']) ?>" referrerpolicy="no-referrer" />
@@ -117,7 +167,7 @@ require __DIR__ . '/includes/header.php';
                     <h3 class="shop-card-title"><?= e($p['name']) ?></h3>
                     <?= $cardRating((int) $p['id']) ?>
                     <p class="shop-card-stock" style="font-size:0.7rem;color:#888;margin-top:2px;">
-                      <?= $out ? 'OUT OF STOCK' : 'Stock: ' . (int) $p['stock'] ?>
+                      <?= $out ? 'Out of stock' : 'In stock' ?>
                     </p>
                   </div>
                   <p class="shop-card-price"><?= money($p['price'], 0) ?></p>
@@ -144,9 +194,9 @@ require __DIR__ . '/includes/header.php';
                     <img src="<?= e($view['image_url']) ?>" alt="<?= e($view['name']) ?>" data-shop-modal-main data-shop-modal-image />
                   </div>
                   <div class="shop-modal-thumbs hide-scrollbar" data-shop-modal-thumbs>
-<?php if ($view['image_url']): ?>
-                    <button type="button" class="shop-thumb is-active"><img src="<?= e($view['image_url']) ?>" alt="<?= e($view['name']) ?> view 1" /></button>
-<?php endif; ?>
+<?php foreach (product_gallery($view['image_url']) as $gi => $img): ?>
+                    <button type="button" class="shop-thumb<?= $gi === 0 ? ' is-active' : '' ?>" data-thumb-src="<?= e($img) ?>"><img src="<?= e($img) ?>" alt="<?= e($view['name']) ?> view <?= $gi + 1 ?>" loading="lazy" /></button>
+<?php endforeach; ?>
                   </div>
                 </div>
                 <div class="shop-modal-copy">
@@ -164,7 +214,7 @@ require __DIR__ . '/includes/header.php';
                   </div>
                   <p class="shop-preview-price"><?= money($view['price'], 0) ?></p>
                   <p class="page-desc shop-preview-text"><?= e($view['description']) ?></p>
-                  <div class="shop-preview-specs"><?= $view['description'] ? '<p>' . e($view['description']) . '</p>' : '' ?></div>
+                  <p class="text-muted" style="font-size:0.78rem;margin:0 0 1rem"><?= (int) $view['stock'] > 0 ? ((int) $view['stock'] <= LOW_STOCK_THRESHOLD ? 'Only ' . (int) $view['stock'] . ' left · ' : 'In stock · ') : 'Out of stock · ' ?>Ships in 3–7 days · Earn <?= (int) floor((float) $view['price'] / 100) ?> points</p>
 <?php if ($viewReviews): ?>
                   <div class="shop-modal-reviews">
                     <p class="shop-modal-reviews-heading">Customer Reviews</p>

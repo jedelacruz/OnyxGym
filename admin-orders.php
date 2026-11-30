@@ -5,7 +5,8 @@
 //   POST action=create | status | delete
 // ============================================
 require __DIR__ . '/includes/functions.php';
-$admin = require_admin();
+$admin = require_staff();
+$isOwner = $admin['role'] === 'ADMIN';
 
 $back = function (): string {
     $qs = http_build_query(array_filter(['q' => post('q'), 'status' => post('filter')]));
@@ -16,6 +17,10 @@ if (is_post()) {
     verify_csrf();
     $action = post('action');
     $id = (int) post('order_id');
+    if (in_array($action, ['create', 'delete'], true) && !$isOwner) {
+        flash('error', 'Only the owner can create or delete orders.');
+        redirect('admin-orders.php');
+    }
 
     if ($action === 'create') {
         try {
@@ -69,7 +74,7 @@ $closeHref = 'admin-orders.php' . ($qs ? "?$qs" : '');
 $hidden = '<input type="hidden" name="q" value="' . e($q) . '" /><input type="hidden" name="filter" value="' . e($filter) . '" />';
 
 ob_start();
-if (get('modal') === 'create'):
+if (get('modal') === 'create' && $isOwner):
     $customers = rows("SELECT id, full_name, email FROM users WHERE role = 'CUSTOMER' ORDER BY full_name");
     $products = rows('SELECT id, name, price, stock FROM products WHERE is_active = 1 ORDER BY name'); ?>
     <!-- Create Order Modal -->
@@ -171,12 +176,12 @@ if (get('modal') === 'create'):
 <?php endif;
 $afterSite = ob_get_clean();
 
-$pageTitle = 'Orders — Admin — TITAN / ONYX';
+$pageTitle = 'Orders — Admin — ONYX GYM';
 $pageCss = ['css/admin.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="admin-layout">
 <?php require __DIR__ . '/includes/admin_sidebar.php'; ?>
           <div class="admin-main">
@@ -193,7 +198,9 @@ require __DIR__ . '/includes/header.php';
               <select id="orders-filter" name="status" class="admin-status-select" data-autosubmit>
                 <?= select_options(['' => 'All Statuses', 'PENDING' => 'Pending', 'PROCESSING' => 'Processing', 'SHIPPED' => 'Shipped', 'DELIVERED' => 'Delivered', 'CANCELLED' => 'Cancelled'], $filter) ?>
               </select>
+<?php if ($isOwner): ?>
               <a href="admin-orders.php?<?= e(http_build_query(array_filter(['q' => $q, 'status' => $filter, 'modal' => 'create']))) ?>" class="admin-btn" id="btn-add-order">+ Create Order</a>
+<?php endif; ?>
             </form>
 
             <div class="admin-table-wrap" id="orders-table-wrap">
@@ -238,12 +245,14 @@ require __DIR__ . '/includes/header.php';
                           </select>
                           <button type="submit" class="admin-btn admin-btn--sm">Update</button>
                         </form>
+<?php if ($isOwner): ?>
                         <form method="post" class="inline-form" data-confirm="Archive and delete order #<?= (int) $o['id'] ?>? It will be moved to the Recycle Bin first.">
                           <?= csrf_field() ?><?= $hidden ?>
                           <input type="hidden" name="action" value="delete" />
                           <input type="hidden" name="order_id" value="<?= (int) $o['id'] ?>" />
                           <button type="submit" class="admin-btn admin-btn--danger admin-btn--sm">Delete</button>
                         </form>
+<?php endif; ?>
                       </div>
                     </td>
                   </tr>

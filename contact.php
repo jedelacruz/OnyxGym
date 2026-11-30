@@ -30,10 +30,10 @@ if (is_post()) {
     }
 }
 
-$pageTitle = 'Contact — TITAN / ONYX';
+$pageTitle = 'Contact — ONYX GYM';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="section-padding">
           <div class="content-wide">
             <div class="page-hero-intro text-center">
@@ -98,7 +98,7 @@ require __DIR__ . '/includes/header.php';
                     </div>
                     <div>
                       <p class="uppercase-wide label-accent">Email</p>
-                      <p class="info-value">titan@onyx.lab.ph</p>
+                      <p class="info-value">hello@onyxgym.ph</p>
                     </div>
                   </div>
                   <div class="info-card-row">

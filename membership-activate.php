@@ -53,7 +53,7 @@ $pageCss = ['css/member.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="member-wrap">
           <a href="membership.php" class="member-back-link">← Back to Membership</a>
           <h1 class="member-greeting" style="font-size:clamp(1.5rem,3vw,2.25rem);margin-bottom:1.5rem">JOIN ONYX GYM</h1>

@@ -66,12 +66,12 @@ ob_start();
 <?php
 $afterSite = ob_get_clean();
 
-$pageTitle = 'My Cart — TITAN / ONYX';
+$pageTitle = 'My Cart — ONYX GYM';
 $pageCss = ['css/member.css'];
 $footer = 'minimal';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="member-wrap">
           <a href="shop.php" class="member-back-link">← Continue Shopping</a>
           <h1 class="member-greeting" style="font-size:clamp(1.5rem,3vw,2rem);margin-bottom:1.5rem">MY CART</h1>

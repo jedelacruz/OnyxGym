@@ -109,7 +109,7 @@ $footer = 'short';
 require __DIR__ . '/includes/header.php';
 $err = fn() => $msg ? '<p class="form-msg ' . ($msg[0] === 'error' ? 'is-error' : 'is-success') . '" role="alert">' . e($msg[1]) . '</p>' : '';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="auth-section section-padding">
           <div class="auth-layout">
             <header class="auth-header">

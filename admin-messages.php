@@ -4,7 +4,7 @@
 // POST action=reply | read | read_all | delete
 // ============================================
 require __DIR__ . '/includes/functions.php';
-$admin = require_admin();
+$admin = require_staff();
 
 $filter = in_array(get('filter'), ['UNREAD', 'READ'], true) ? get('filter') : 'all';
 $listHref = 'admin-messages.php' . ($filter !== 'all' ? '?filter=' . $filter : '');
@@ -74,12 +74,12 @@ if ($reply): ?>
 <?php endif;
 $afterSite = ob_get_clean();
 
-$pageTitle = 'Messages — Admin — TITAN / ONYX';
+$pageTitle = 'Messages — Admin — ONYX GYM';
 $pageCss = ['css/admin.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="admin-layout">
 <?php require __DIR__ . '/includes/admin_sidebar.php'; ?>
           <div class="admin-main">

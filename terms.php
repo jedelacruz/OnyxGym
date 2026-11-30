@@ -1,10 +1,10 @@
 <?php
 require __DIR__ . '/includes/functions.php';
-$pageTitle = 'Terms — TITAN / ONYX';
+$pageTitle = 'Terms — ONYX GYM';
 $footer = 'full';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="section-padding section--tight-bottom">
           <div class="page-hero-intro text-center">
             <span class="page-kicker">Member Charter</span>
@@ -43,13 +43,13 @@ require __DIR__ . '/includes/header.php';
             <article class="policy-block">
               <h2>Liability</h2>
               <p>
-                Training and recovery modalities carry inherent risk. To the fullest extent permitted by law, TITAN / ONYX and its team are not liable for indirect or consequential damages. Nothing in these terms limits rights that cannot be waived under applicable consumer law.
+                Training and recovery modalities carry inherent risk. To the fullest extent permitted by law, ONYX GYM and its team are not liable for indirect or consequential damages. Nothing in these terms limits rights that cannot be waived under applicable consumer law.
               </p>
             </article>
             <article class="policy-block">
               <h2>Changes &amp; contact</h2>
               <p>
-                We may update these terms to reflect new services or legal requirements. Continued use after changes constitutes acceptance. Questions: <a href="mailto:titan@onyx.lab.ph" class="auth-inline-link">titan@onyx.lab.ph</a> or <a href="contact.php" class="auth-inline-link">contact</a>.
+                We may update these terms to reflect new services or legal requirements. Continued use after changes constitutes acceptance. Questions: <a href="mailto:hello@onyxgym.ph" class="auth-inline-link">hello@onyxgym.ph</a> or <a href="contact.php" class="auth-inline-link">contact</a>.
               </p>
             </article>
           </div>

@@ -1,47 +1,38 @@
 <?php
 // ============================================
-// ONYX GYM — Admin sidebar (replaces initAdminSidebar() in js/admin.js)
+// ONYX GYM — Admin / staff sidebar (grouped). On phones it becomes a drawer
+// opened by the "Menu" button that admin pages print above their content.
 // ============================================
+require_once __DIR__ . '/admin_nav.php';
 (function () {
-$adminPages = [
-    ['admin.php', 'Overview', '◈'],
-    ['admin-analytics.php', 'Analytics', '📊'],
-    ['admin-inventory.php', 'Inventory', '📦'],
-    ['admin-customers.php', 'Customers', '👥'],
-    ['admin-memberships.php', 'Memberships', '🪪'],
-    ['admin-orders.php', 'Orders', '🛒'],
-    ['admin-vouchers.php', 'Vouchers', '🏷️'],
-    ['admin-refunds.php', 'Refunds', '↩️'],
-    ['admin-reports.php', 'Facility Reports', '🛠️'],
-    ['admin-messages.php', 'Messages', '✉️'],
-    ['admin-audit.php', 'Audit Logs', '📋'],
-    ['admin-recycle-bin.php', 'Recycle Bin', '🗑️'],
-    ['admin-profile.php', 'Admin Account', '👤'],
-];
-$sidebarPage = current_page();
-$profilePages = ['admin-profile.php', 'admin-profile-add.php', 'admin-profile-edit.php', 'admin-profile-self.php'];
-$sidebarUnread = unread_messages_count();
 $sidebarUser = current_user();
+$page = current_page();
+$badges = admin_nav_badges();
 ?>
-          <aside id="admin-sidebar" class="admin-sidebar">
-            <p class="admin-sidebar-label">Admin Panel</p>
+          <button type="button" class="admin-topbar-btn" data-open-sidebar aria-controls="admin-sidebar" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+            Menu
+          </button>
+          <div class="admin-scrim" data-close-sidebar></div>
+          <aside id="admin-sidebar" class="admin-sidebar" aria-label="<?= $sidebarUser['role'] === 'ADMIN' ? 'Owner' : 'Front desk' ?> menu">
+            <p class="admin-sidebar-label"><?= $sidebarUser['role'] === 'ADMIN' ? 'Owner Panel' : 'Front Desk' ?></p>
             <nav class="admin-nav" aria-label="Admin sections">
-<?php foreach ($adminPages as [$href, $label, $icon]):
-    $active = $sidebarPage === $href
-        || ($href === 'admin-profile.php' && in_array($sidebarPage, $profilePages, true))
-        || ($href === 'admin-inventory.php' && $sidebarPage === 'create-product.php');
-?>
-              <a href="<?= $href ?>" class="admin-nav-link<?= $active ? ' is-active' : '' ?>" style="display:flex;align-items:center;gap:0.5rem">
+<?php foreach (admin_nav_groups($sidebarUser) as $group => $items): ?>
+              <p class="admin-sidebar-group"><?= e($group) ?></p>
+<?php foreach ($items as [$href, $label, $icon]):
+    $count = $badges[$href] ?? 0; ?>
+              <a href="<?= $href ?>" class="admin-nav-link<?= admin_nav_active($href, $page) ? ' is-active' : '' ?>" style="display:flex;align-items:center;gap:0.5rem"<?= admin_nav_active($href, $page) ? ' aria-current="page"' : '' ?>>
                 <span class="admin-nav-icon" aria-hidden="true"><?= $icon ?></span>
                 <?= e($label) ?>
-<?php if ($href === 'admin-messages.php' && $sidebarUnread > 0): ?>
-                <span style="margin-left:auto;background:var(--accent);color:#000;font-size:0.6rem;font-weight:800;padding:0.1rem 0.4rem;border-radius:999px;min-width:1.25em;text-align:center"><?= $sidebarUnread ?></span>
+<?php if ($count > 0): ?>
+                <span class="admin-nav-badge"><?= $count > 99 ? '99+' : $count ?></span>
 <?php endif; ?>
               </a>
 <?php endforeach; ?>
+<?php endforeach; ?>
             </nav>
-<?php if ($sidebarUser): ?>
-            <p style="margin-top:1.25rem;padding:0.5rem 0.75rem;font-size:0.7rem;color:var(--text-muted);border-top:1px solid var(--border);"><?= e($sidebarUser['full_name']) ?></p>
-<?php endif; ?>
+            <p style="margin-top:1.25rem;padding:0.5rem 0.75rem;font-size:0.7rem;color:var(--text-muted);border-top:1px solid var(--border);">
+              <?= e($sidebarUser['full_name']) ?> · <?= $sidebarUser['role'] === 'ADMIN' ? 'Owner' : 'Front desk' ?>
+            </p>
           </aside>
 <?php })();

@@ -6,12 +6,12 @@ $order = load_order((int) get('id'), (int) $user['id']);
 if (!$order) redirect('member-orders.php');
 $pay = $order['payment'];
 
-$pageTitle = 'Order Confirmed — TITAN / ONYX';
+$pageTitle = 'Order Confirmed — ONYX GYM';
 $pageCss = ['css/member.css'];
 $footer = 'minimal';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="member-wrap">
           <div class="order-confirmed-box">
             <h2>ORDER CONFIRMED</h2>

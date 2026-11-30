@@ -21,12 +21,12 @@ if (is_post() && post('action') === 'cancel') {
 
 $orders = rows('SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC, id DESC', [$user['id']]);
 
-$pageTitle = 'Order History — TITAN / ONYX';
+$pageTitle = 'Order History — ONYX GYM';
 $pageCss = ['css/member.css'];
 $footer = 'minimal';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="member-wrap">
           <a href="dashboard.php" class="member-back-link">← Back to Dashboard</a>
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem">

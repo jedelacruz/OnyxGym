@@ -586,8 +586,18 @@
             }
           });
         },
-        { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+        { threshold: 0.01, rootMargin: "0px 0px 10% 0px" }
       );
+      // Safety net: anything already on screen (or scrolled past) is shown even if the observer is late
+      var revealVisibleNow = function () {
+        revealTargets.forEach(function (el) {
+          if (!el.classList.contains("is-visible") && el.getBoundingClientRect().top < window.innerHeight * 1.05) {
+            el.classList.add("is-visible");
+          }
+        });
+      };
+      window.addEventListener("scroll", revealVisibleNow, { passive: true });
+      window.addEventListener("load", function () { setTimeout(revealVisibleNow, 400); });
       revealTargets.forEach(function (el) {
         if (el.classList.contains("shop-card")) {
           return;

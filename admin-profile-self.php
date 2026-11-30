@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/includes/functions.php';
-$me = require_admin();
+$me = require_staff();
+$backHref = $me['role'] === 'ADMIN' ? 'admin-profile.php' : 'checkin.php';
 $msg = null;
 $f = $me;
 
@@ -26,22 +27,22 @@ if (is_post()) {
         else {
             update('users', ['full_name' => $f['full_name'], 'email' => $f['email']], 'id = ?', [$me['id']]);
             flash('success', 'Profile saved.');
-            redirect('admin-profile.php');
+            redirect($backHref);
         }
     }
 }
 $flashMsg = $msg ? ['type' => $msg[0], 'message' => $msg[1]] : take_flash();
 
-$pageTitle = 'Edit Profile — Admin — TITAN / ONYX';
+$pageTitle = 'Edit Profile — Admin — ONYX GYM';
 $pageCss = ['css/admin.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="admin-layout">
 <?php require __DIR__ . '/includes/admin_sidebar.php'; ?>
           <div class="admin-main admin-form-page">
-            <a href="admin-profile.php" class="admin-back-link">← Back to Admin Profile</a>
+            <a href="<?= $backHref ?>" class="admin-back-link">← Back</a>
             <p class="admin-breadcrumb">Admin / Profile / <span>Edit</span></p>
             <header class="admin-header">
               <h1 class="admin-title">EDIT PROFILE</h1>
@@ -60,7 +61,7 @@ require __DIR__ . '/includes/header.php';
                 <input type="email" id="admin-email" name="email" required value="<?= e($f['email']) ?>" />
               </div>
               <div class="admin-form-actions">
-                <a href="admin-profile.php" class="admin-btn admin-btn--ghost">Cancel</a>
+                <a href="<?= $backHref ?>" class="admin-btn admin-btn--ghost">Cancel</a>
                 <button type="submit" class="admin-btn">Save Profile</button>
               </div>
             </form>

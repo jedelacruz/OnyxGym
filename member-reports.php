@@ -36,12 +36,12 @@ if (is_post()) {
 $flashMsg = $msg ? ['type' => $msg[0], 'message' => $msg[1]] : take_flash();
 $reports = rows('SELECT * FROM facility_reports WHERE user_id = ? ORDER BY created_at DESC, id DESC', [$uid]);
 
-$pageTitle = 'Facility Report — TITAN / ONYX';
+$pageTitle = 'Facility Report — ONYX GYM';
 $pageCss = ['css/member.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="section-padding">
           <div class="content-wide">
             <div class="page-hero-intro text-center" style="margin-bottom:2.5rem">

@@ -1,10 +1,10 @@
 <?php
 require __DIR__ . '/includes/functions.php';
-$pageTitle = 'Security — TITAN / ONYX';
+$pageTitle = 'Security — ONYX GYM';
 $footer = 'full';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="section-padding section--tight-bottom">
           <div class="page-hero-intro text-center">
             <span class="page-kicker">Defense Layer</span>
@@ -19,7 +19,7 @@ require __DIR__ . '/includes/header.php';
             <article class="policy-block">
               <h2>Physical access</h2>
               <p>
-                Entry to TITAN / ONYX is controlled during staffed hours and through member credentials where electronic access is enabled. Do not share keycards, codes, or app logins. Report lost credentials immediately so we can invalidate them.
+                Entry to ONYX GYM is controlled during staffed hours and through member credentials where electronic access is enabled. Do not share keycards, codes, or app logins. Report lost credentials immediately so we can invalidate them.
               </p>
             </article>
             <article class="policy-block">
@@ -31,7 +31,7 @@ require __DIR__ . '/includes/header.php';
             <article class="policy-block">
               <h2>Payments &amp; fraud</h2>
               <p>
-                We process payments through reputable providers; card data is not stored on this marketing site. If you notice unrecognized charges referencing TITAN / ONYX, contact your bank and reach us at <a href="mailto:titan@onyx.lab.ph" class="auth-inline-link">titan@onyx.lab.ph</a>.
+                We process payments through reputable providers; card data is not stored on this marketing site. If you notice unrecognized charges referencing ONYX GYM, contact your bank and reach us at <a href="mailto:hello@onyxgym.ph" class="auth-inline-link">hello@onyxgym.ph</a>.
               </p>
             </article>
             <article class="policy-block">
@@ -49,7 +49,7 @@ require __DIR__ . '/includes/header.php';
             <article class="policy-block">
               <h2>Report a concern</h2>
               <p>
-                Found a vulnerability or suspicious activity? Email <a href="mailto:titan@onyx.lab.ph" class="auth-inline-link">titan@onyx.lab.ph</a> with “Security” in the subject. We review good-faith reports and coordinate fixes where appropriate.
+                Found a vulnerability or suspicious activity? Email <a href="mailto:hello@onyxgym.ph" class="auth-inline-link">hello@onyxgym.ph</a> with “Security” in the subject. We review good-faith reports and coordinate fixes where appropriate.
               </p>
             </article>
           </div>

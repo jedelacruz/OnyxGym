@@ -29,12 +29,12 @@ if (is_post()) {
     }
 }
 
-$pageTitle = 'Edit Profile — TITAN / ONYX';
+$pageTitle = 'Edit Profile — ONYX GYM';
 $pageCss = ['css/member.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="member-wrap">
           <a href="profile.php" class="member-back-link">← Back to Profile</a>
           <p class="member-breadcrumb">Member / Profile / <span>Edit</span></p>

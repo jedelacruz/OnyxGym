@@ -30,12 +30,12 @@ if (is_post()) {
 }
 $flashMsg = $msg ? ['type' => $msg[0], 'message' => $msg[1]] : take_flash();
 
-$pageTitle = 'Account Settings — TITAN / ONYX';
+$pageTitle = 'Account Settings — ONYX GYM';
 $pageCss = ['css/member.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <div class="member-wrap">
           <a href="dashboard.php" class="member-back-link">← Back to Dashboard</a>
           <p class="member-breadcrumb">Member / <span>Settings</span></p>

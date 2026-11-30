@@ -58,11 +58,11 @@ $questionSelect = function (string $name, string $id) use ($f): string {
     return $html . '</select>';
 };
 
-$pageTitle = 'Register — TITAN / ONYX';
+$pageTitle = 'Register — ONYX GYM';
 $bodyClass = 'page-auth';
 require __DIR__ . '/includes/header.php';
 ?>
-      <main class="page-inner">
+      <main class="page-inner" id="main">
         <section class="auth-section section-padding">
           <div class="auth-layout">
             <header class="auth-header">
