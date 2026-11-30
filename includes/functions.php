@@ -26,7 +26,6 @@ const DISCOUNT_RATES = ['PWD' => 0.20, 'SENIOR' => 0.20];
 const LOW_STOCK_THRESHOLD = 5;
 const ORDER_STATUSES = ['PENDING', 'PROCESSING', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
 const PRODUCT_CATEGORIES = ['Strength', 'Cardio', 'Supplements'];
-const PROFIT_RATE = 0.30;
 
 const PAYMENT_LABELS = PAY_METHOD_LABELS;
 const LOYALTY_MAX_REDEEM_RATE = 0.5;   // points can pay for up to 50% of the subtotal (1 point = ₱1)
@@ -395,7 +394,7 @@ function membership_status(array $m): string
     if ((int) $m['is_suspended']) return 'SUSPENDED';
     if (!$m['plan']) return 'INACTIVE';
     if (is_frozen($m)) return 'FROZEN';
-    if ($m['status'] === 'EXPIRED' || ($m['status'] === 'ACTIVE' && days_left($m['expiry_date']) <= 0)) return 'EXPIRED';
+    if ($m['status'] === 'EXPIRED' || ($m['status'] === 'ACTIVE' && days_left($m['expiry_date'] ?? null) <= 0)) return 'EXPIRED';
     return $m['status'] ?: 'ACTIVE';
 }
 

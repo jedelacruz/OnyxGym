@@ -9,18 +9,22 @@ $id = (int) (get('id') ?: post('id'));
 $product = $id ? row('SELECT * FROM products WHERE id = ?', [$id]) : null;
 $notFound = $id && !$product;
 $error = '';
-$f = $product ?: ['name' => '', 'description' => '', 'price' => '', 'stock' => '', 'category' => 'Strength', 'is_active' => 1, 'image_url' => ''];
+$f = $product ?: ['name' => '', 'description' => '', 'price' => '', 'cost_price' => '', 'stock' => '', 'category' => 'Strength', 'is_active' => 1, 'image_url' => ''];
 
 if (is_post() && !$notFound) {
     verify_csrf();
     $f = [
-        'name' => post('name'), 'description' => post('description'), 'price' => post('price'), 'stock' => post('stock'),
+        'name' => post('name'), 'description' => post('description'), 'price' => post('price'), 'cost_price' => post('cost_price'), 'stock' => post('stock'),
         'category' => post('category'), 'is_active' => post('is_active') === '1' ? 1 : 0, 'image_url' => post('image_url'),
     ];
     if ($f['name'] === '') {
         $error = 'Product name is required.';
     } elseif ($f['price'] === '' || !is_numeric($f['price']) || $f['price'] < 0) {
         $error = 'Enter a valid price (0 or higher).';
+    } elseif ($f['cost_price'] === '' || !is_numeric($f['cost_price']) || $f['cost_price'] < 0) {
+        $error = 'Enter the cost price (what the gym paid per unit, 0 or higher).';
+    } elseif ((float) $f['cost_price'] > (float) $f['price']) {
+        $error = 'Cost price is higher than the selling price — every sale would lose money.';
     } elseif ($f['stock'] === '' || !ctype_digit((string) $f['stock'])) {
         $error = 'Enter a valid stock quantity (0 or higher).';
     } elseif (!in_array($f['category'], PRODUCT_CATEGORIES, true)) {
@@ -31,7 +35,7 @@ if (is_post() && !$notFound) {
             if ($uploaded) $f['image_url'] = $uploaded;
             $data = [
                 'name' => $f['name'], 'description' => $f['description'], 'price' => round((float) $f['price'], 2),
-                'stock' => (int) $f['stock'], 'category' => $f['category'], 'is_active' => $f['is_active'], 'image_url' => $f['image_url'],
+                'cost_price' => round((float) $f['cost_price'], 2), 'stock' => (int) $f['stock'], 'category' => $f['category'], 'is_active' => $f['is_active'], 'image_url' => $f['image_url'],
             ];
             if ($product) {
                 update('products', $data, 'id = ?', [$id]);
@@ -91,6 +95,11 @@ require __DIR__ . '/includes/header.php';
                 <div class="admin-field">
                   <label for="product-price">Price (₱)</label>
                   <input type="number" id="product-price" name="price" min="0" step="0.01" required placeholder="0.00" value="<?= e($f['price']) ?>" />
+                </div>
+                <div class="admin-field">
+                  <label for="product-cost">Cost price (₱)</label>
+                  <input type="number" id="product-cost" name="cost_price" min="0" step="0.01" required placeholder="0.00" value="<?= e($f['cost_price']) ?>" />
+                  <small class="field-hint">What the gym pays per unit — used for real profit in Analytics.</small>
                 </div>
                 <div class="admin-field">
                   <label for="product-stock">Stock</label>

@@ -11,8 +11,8 @@ if (is_post()) {
         $confirm = (string) ($_POST['confirm_password'] ?? '');
         if ($current === '' || $new === '' || $confirm === '') {
             $msg = ['error', 'Fill in all password fields.'];
-        } elseif (strlen($new) < 6) {
-            $msg = ['error', 'New password must be at least 6 characters.'];
+        } elseif ($pwProblem = password_problem($new)) {
+            $msg = ['error', $pwProblem];
         } elseif ($new !== $confirm) {
             $msg = ['error', 'New passwords do not match.'];
         } elseif (!password_verify($current, $user['password'])) {

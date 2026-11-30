@@ -9,7 +9,7 @@ if (is_post()) {
     $f = ['full_name' => post('full_name'), 'email' => post('email')];
     $password = (string) ($_POST['password'] ?? '');
     if ($f['full_name'] === '' || !filter_var($f['email'], FILTER_VALIDATE_EMAIL)) $error = 'Enter a full name and a valid email.';
-    elseif (strlen($password) < 6) $error = 'Password must be at least 6 characters.';
+    elseif ($pwProblem = password_problem($password)) $error = $pwProblem;
     elseif (email_taken($f['email'])) $error = 'That email is already used by another account.';
     else {
         $id = insert('users', $f + ['password' => password_hash($password, PASSWORD_DEFAULT), 'phone' => '', 'role' => 'ADMIN', 'discount_type' => 'NONE', 'created_at' => now()]);

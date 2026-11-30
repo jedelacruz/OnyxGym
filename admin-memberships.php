@@ -3,16 +3,13 @@
 // ONYX GYM — Admin memberships
 //   ?q=&filter=ALL|ACTIVE|SUSPENDED|INACTIVE|STANDARD|ELITE
 //   ?manage=USER_ID  (detail + edit modal)     ?suspend=USER_ID (reason modal)
-//   POST action=save | clear | suspend | unsuspend | downgrade
+//   POST action=desk_payment | unfreeze | suspend | unsuspend | downgrade   (staff + owner)
+//        action=save | clear                                               (owner only)
+// Visits are counted from real check-ins and can't be edited.
 // ============================================
 require __DIR__ . '/includes/functions.php';
-require_admin();
-
-const MEM_STYLE = [
-    'ACTIVE' => 'background:rgba(0,255,100,0.12);color:#00cc66',
-    'SUSPENDED' => 'background:rgba(255,50,50,0.12);color:#ff5555',
-    'INACTIVE' => 'background:rgba(255,255,255,0.06);color:var(--text-muted)',
-];
+$me = require_staff();
+$isOwner = $me['role'] === 'ADMIN';
 
 $q = get('q');
 $filter = get('filter', 'ALL') ?: 'ALL';
@@ -28,13 +25,37 @@ if (is_post()) {
     if (!$u) redirect($back);
     $name = $u['full_name'];
     $action = post('action');
+    if (in_array($action, ['save', 'clear'], true) && !$isOwner) {
+        flash('error', 'Only the owner can edit membership details directly. Use "Record payment" instead.');
+        redirect($back);
+    }
 
-    if ($action === 'save') {
+    if ($action === 'desk_payment') {
         $planId = isset(MEMBERSHIP_PLANS[post('plan')]) ? post('plan') : null;
-        $status = in_array(post('status'), ['ACTIVE', 'INACTIVE', 'SUSPENDED'], true) ? post('status') : 'INACTIVE';
+        $before = get_membership($uid);
+        if (!$planId) {
+            flash('error', 'Choose a plan.');
+        } elseif ((int) $before['is_suspended']) {
+            flash('error', 'Unsuspend the membership before taking a payment.');
+        } else {
+            $purpose = $before['plan'] === $planId && $before['expiry_date'] ? 'RENEW' : 'ACTIVATE';
+            $charge = ['method' => 'FRONT_DESK', 'reference' => new_reference('DESK'), 'details' => 'Cash at front desk · received by ' . $me['full_name']];
+            if ($purpose === 'RENEW') save_membership($uid, ['pending_plan' => null]);
+            $payId = apply_membership_payment($uid, $purpose, ['plan' => $planId], plan_price($planId), $charge);
+            audit('DESK_PAYMENT', "Recorded front-desk payment #$payId for $name: " . MEMBERSHIP_PLANS[$planId]['name'] . ' ' . money(plan_price($planId)));
+            flash('success', "Payment recorded for \"$name\". Receipt OR-" . str_pad((string) $payId, 6, '0', STR_PAD_LEFT) . '.');
+        }
+        redirect($back);
+    } elseif ($action === 'unfreeze') {
+        unfreeze_membership($uid);
+        audit('MEMBERSHIP_UNFROZEN', "Unfroze membership for $name (#$uid).");
+        flash('success', "Membership for \"$name\" is active again.");
+        redirect($back);
+    } elseif ($action === 'save') {
+        $planId = isset(MEMBERSHIP_PLANS[post('plan')]) ? post('plan') : null;
+        $status = in_array(post('status'), ['ACTIVE', 'EXPIRED', 'SUSPENDED'], true) ? post('status') : 'ACTIVE';
         $joined = post('joined');
         $expiry = post('expiry');
-        $visits = max(0, (int) post('visits'));
         $loyalty = max(0, (int) post('loyalty'));
         $reason = post('reason');
         if ($planId && !$expiry) {
@@ -47,8 +68,8 @@ if (is_post()) {
                 'status' => $status === 'SUSPENDED' ? 'ACTIVE' : $status,
                 'joined_date' => $joined ? $joined . ' 00:00:00' : ($before['joined_date'] ?: now()),
                 'expiry_date' => $expiry . ' 23:59:59',
-                'visits' => $visits,
-            ] : ['plan' => null, 'status' => 'INACTIVE', 'visits' => $visits];
+            ] : ['plan' => null, 'status' => 'INACTIVE'];
+            if ($planId && $status === 'ACTIVE' && strtotime($expiry . ' 23:59:59') < time()) $data['status'] = 'EXPIRED';
             $data['loyalty_points'] = $loyalty;
             if ($status === 'SUSPENDED') {
                 $data += ['is_suspended' => 1, 'suspend_reason' => $reason, 'suspended_at' => $before['is_suspended'] ? $before['suspended_at'] : now()];
@@ -56,7 +77,7 @@ if (is_post()) {
                 $data += ['is_suspended' => 0, 'suspend_reason' => null, 'suspended_at' => null];
             }
             save_membership($uid, $data);
-            audit('UPDATE_MEMBERSHIP', "Updated membership for $name: plan=" . ($planId ?: 'NONE') . ", status=$status, visits=$visits, loyalty=$loyalty.");
+            audit('UPDATE_MEMBERSHIP', "Updated membership for $name: plan=" . ($planId ?: 'NONE') . ", status=$status, loyalty=$loyalty.");
             if ($status === 'SUSPENDED' && !$before['is_suspended']) notify_membership($uid, 'SUSPENDED');
             elseif ($planId && !$before['plan']) notify_membership($uid, 'ACTIVATED');
             elseif ($before['is_suspended'] && $status !== 'SUSPENDED') notify_membership($uid, 'RESTORED');
@@ -65,8 +86,8 @@ if (is_post()) {
             redirect($back);
         }
     } elseif ($action === 'clear') {
-        save_membership($uid, ['plan' => null, 'status' => 'INACTIVE', 'joined_date' => null, 'expiry_date' => null, 'visits' => 0,
-            'is_suspended' => 0, 'suspend_reason' => null, 'suspended_at' => null]);
+        save_membership($uid, ['plan' => null, 'status' => 'INACTIVE', 'joined_date' => null, 'expiry_date' => null,
+            'is_suspended' => 0, 'suspend_reason' => null, 'suspended_at' => null, 'frozen_from' => null, 'frozen_until' => null, 'pending_plan' => null]);
         audit('DELETE_MEMBERSHIP', "Removed membership for $name (#$uid).");
         notify_membership($uid, 'REMOVED');
         flash('success', "Membership for \"$name\" has been removed.");
@@ -84,17 +105,18 @@ if (is_post()) {
         flash('success', "Membership for \"$name\" has been restored.");
         redirect($back);
     } elseif ($action === 'downgrade') {
-        save_membership($uid, ['plan' => 'STANDARD']);
-        q("UPDATE membership_requests SET status = 'DONE' WHERE user_id = ? AND status = 'PENDING'", [$uid]);
-        audit('UPDATE_MEMBERSHIP', "Applied downgrade request for $name: ELITE → STANDARD.");
-        notify($uid, 'MEMBERSHIP', '🏋️ Membership DOWNGRADED', 'Your downgrade to Standard has been processed.', 'membership.php');
+        save_membership($uid, ['plan' => 'STANDARD', 'pending_plan' => null]);
+        q("UPDATE membership_requests SET status = 'APPROVED' WHERE user_id = ? AND status = 'PENDING'", [$uid]);
+        audit('UPDATE_MEMBERSHIP', "Applied downgrade now for $name: ELITE → STANDARD.");
+        notify($uid, 'MEMBERSHIP', 'Membership downgraded', 'Your plan is now Standard.', 'membership.php');
         flash('success', "\"$name\" moved to the Standard plan.");
         redirect($back);
     }
 }
 
 $members = rows("SELECT u.id, u.full_name, u.email, m.plan, m.status, m.joined_date, m.expiry_date, m.visits, m.loyalty_points,
-                        m.is_suspended, m.suspend_reason, m.suspended_at
+                        m.is_suspended, m.suspend_reason, m.suspended_at, m.frozen_from, m.frozen_until, m.pending_plan,
+                        (SELECT MAX(c.created_at) FROM checkins c WHERE c.user_id = u.id) AS last_visit
                  FROM users u LEFT JOIN memberships m ON m.user_id = u.id WHERE u.role = 'CUSTOMER' ORDER BY u.full_name");
 foreach ($members as &$r) {
     $r['status'] = $r['status'] ?: 'INACTIVE';
@@ -109,6 +131,7 @@ $stats = [
     'total' => count($withPlan),
     'active' => count(array_filter($members, fn($r) => $r['eff'] === 'ACTIVE')),
     'suspended' => count(array_filter($members, fn($r) => $r['eff'] === 'SUSPENDED')),
+    'expiring' => count(array_filter($members, fn($r) => $r['eff'] === 'ACTIVE' && days_left($r['expiry_date']) <= 7)),
     'none' => count($members) - count($withPlan),
     'elite' => count(array_filter($members, fn($r) => $r['plan'] === 'ELITE')),
     'revenue' => array_sum(array_map(fn($r) => $r['plan'] && $r['eff'] === 'ACTIVE' ? MEMBERSHIP_PLANS[$r['plan']]['price'] : 0, $members)),
@@ -116,7 +139,8 @@ $stats = [
 
 $rowsShown = array_values(array_filter($members, function ($r) use ($q, $filter) {
     if ($q !== '' && !str_contains(mb_strtolower($r['full_name']), mb_strtolower($q)) && !str_contains(mb_strtolower($r['email']), mb_strtolower($q))) return false;
-    if (in_array($filter, ['ACTIVE', 'SUSPENDED', 'INACTIVE'], true)) return $r['eff'] === $filter;
+    if (in_array($filter, ['ACTIVE', 'SUSPENDED', 'INACTIVE', 'EXPIRED', 'FROZEN'], true)) return $r['eff'] === $filter;
+    if ($filter === 'EXPIRING') return $r['eff'] === 'ACTIVE' && days_left($r['expiry_date']) <= 7;
     if (in_array($filter, ['STANDARD', 'ELITE'], true)) return $r['plan'] === $filter;
     return true;
 }));
@@ -162,7 +186,7 @@ if ($manage):
             <?= $detailCard('Monthly Cost', money($p['price'])) ?>
             <?= $detailCard('Member Since', fmt_long($m['joined_date']), describe_tenure($m['joined_date']) . ' as a member') ?>
             <?= $detailCard('Renews / Expires', fmt_long($m['expiry_date']), ($m['eff'] === 'ACTIVE' || $m['expired']) ? describe_countdown($m['expiry_date']) : null, $countdownColor) ?>
-            <?= $detailCard('Visit Count', (string) (int) $m['visits'], 'lifetime check-ins') ?>
+            <?= $detailCard('Visits', (string) (int) $m['visits'], $m['last_visit'] ? 'last ' . time_ago($m['last_visit']) : 'no check-ins yet') ?>
             <?= $detailCard('Loyalty Points', (string) (int) $m['loyalty_points'], 'earned to date') ?>
 <?php else: ?>
             <div style="grid-column:1/-1;font-size:0.82rem;color:var(--text-muted);padding:0.85rem 1rem;background:rgba(255,255,255,0.02);border:1px dashed var(--border);border-radius:var(--radius-sm)">
@@ -175,17 +199,42 @@ if ($manage):
             <strong>Suspended</strong> on <?= fmt_long($m['suspended_at']) ?><?= $m['suspend_reason'] ? ' — "' . e($m['suspend_reason']) . '"' : ' (no reason given)' ?>.
           </div>
 <?php endif; ?>
+<?php if ($m['eff'] === 'FROZEN'): ?>
+          <form method="post" style="font-size:0.8rem;padding:0.75rem 1rem;background:rgba(120,180,255,0.08);border:1px solid rgba(120,180,255,0.3);border-radius:var(--radius-sm);color:#a8d0ff;margin-bottom:0.5rem;display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap">
+            <?= csrf_field() ?><input type="hidden" name="action" value="unfreeze" /><input type="hidden" name="user_id" value="<?= (int) $m['id'] ?>" /><input type="hidden" name="back" value="<?= e($listQs) ?>" />
+            <span>Frozen until <?= fmt_long($m['frozen_until']) ?>.</span>
+            <button type="submit" class="admin-btn admin-btn--sm">Unfreeze</button>
+          </form>
+<?php endif; ?>
 <?php if ($pendingDowngrade): ?>
           <form method="post" style="font-size:0.8rem;line-height:1.6;padding:0.75rem 1rem;background:rgba(255,170,68,0.08);border:1px solid rgba(255,170,68,0.3);border-radius:var(--radius-sm);color:#ffcc88;margin-bottom:0.5rem;display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="downgrade" /><input type="hidden" name="user_id" value="<?= (int) $m['id'] ?>" /><input type="hidden" name="back" value="<?= e($listQs) ?>" />
-            <span>Downgrade to Standard requested on <?= fmt_long($pendingDowngrade['created_at']) ?>.</span>
-            <button type="submit" class="admin-btn admin-btn--sm">Apply Downgrade</button>
+            <span>Switches to Standard at next renewal (requested <?= fmt_long($pendingDowngrade['created_at']) ?>).</span>
+            <button type="submit" class="admin-btn admin-btn--sm">Apply now</button>
           </form>
 <?php endif; ?>
         </div>
 
-        <p class="admin-subsection-title" style="margin-bottom:0.85rem">Edit Membership</p>
+        <p class="admin-subsection-title" style="margin-bottom:0.85rem">Record front-desk payment</p>
+        <form class="admin-form desk-pay-form" method="post" data-confirm="Record a cash payment and extend this membership by 30 days?">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="desk_payment" />
+          <input type="hidden" name="user_id" value="<?= (int) $m['id'] ?>" />
+          <input type="hidden" name="back" value="<?= e($listQs) ?>" />
+          <div class="admin-field-row" style="align-items:end">
+            <div class="admin-field">
+              <label for="desk-plan">Plan (30 days)</label>
+              <select id="desk-plan" name="plan"><?= select_options(['STANDARD' => 'Standard — ' . money(plan_price('STANDARD'), 0), 'ELITE' => 'Elite — ' . money(plan_price('ELITE'), 0)], $m['pending_plan'] ?: ($m['plan'] ?: 'STANDARD')) ?></select>
+            </div>
+            <div class="admin-field">
+              <button type="submit" class="admin-btn" style="width:100%">Record cash payment</button>
+            </div>
+          </div>
+          <p class="field-hint" style="margin-top:-0.25rem">Extends from the current expiry if still active, otherwise starts today. A receipt is emailed to the member.</p>
+        </form>
+<?php if ($isOwner): ?>
+        <p class="admin-subsection-title" style="margin:1.25rem 0 0.85rem">Edit details (owner)</p>
         <form class="admin-form" id="membership-form" method="post">
           <?= csrf_field() ?>
           <input type="hidden" name="action" value="save" />
@@ -198,7 +247,7 @@ if ($manage):
             </div>
             <div class="admin-field">
               <label for="mem-status">Status</label>
-              <select id="mem-status" name="status"><?= select_options(['ACTIVE' => 'Active', 'INACTIVE' => 'Inactive', 'SUSPENDED' => 'Suspended'], $m['eff'] === 'SUSPENDED' ? 'SUSPENDED' : ($m['plan'] ? $m['status'] : 'ACTIVE')) ?></select>
+              <select id="mem-status" name="status"><?= select_options(['ACTIVE' => 'Active', 'EXPIRED' => 'Expired', 'SUSPENDED' => 'Suspended'], $m['eff'] === 'SUSPENDED' ? 'SUSPENDED' : ($m['eff'] === 'EXPIRED' ? 'EXPIRED' : 'ACTIVE')) ?></select>
             </div>
           </div>
           <div class="admin-field-row">
@@ -211,15 +260,9 @@ if ($manage):
               <input type="date" id="mem-expiry" name="expiry" value="<?= e($m['expiry_date'] ? substr($m['expiry_date'], 0, 10) : date('Y-m-d', strtotime('+30 days'))) ?>" />
             </div>
           </div>
-          <div class="admin-field-row">
-            <div class="admin-field">
-              <label for="mem-visits">Visit Count</label>
-              <input type="number" id="mem-visits" name="visits" min="0" step="1" value="<?= (int) $m['visits'] ?>" />
-            </div>
-            <div class="admin-field">
-              <label for="mem-loyalty">Loyalty Points</label>
-              <input type="number" id="mem-loyalty" name="loyalty" min="0" step="1" value="<?= (int) $m['loyalty_points'] ?>" />
-            </div>
+          <div class="admin-field">
+            <label for="mem-loyalty">Loyalty Points</label>
+            <input type="number" id="mem-loyalty" name="loyalty" min="0" step="1" value="<?= (int) $m['loyalty_points'] ?>" />
           </div>
           <div class="admin-field" id="mem-suspend-reason-field" style="display:none">
             <label for="mem-suspend-reason">Suspension Reason</label>
@@ -234,9 +277,10 @@ if ($manage):
             </div>
           </div>
         </form>
-        <form id="clear-membership-form" method="post" style="display:none" data-confirm="Remove <?= e($m['full_name']) ?>'s membership entirely? This clears their plan, dates, and visit history (loyalty points are kept). This cannot be undone.">
+        <form id="clear-membership-form" method="post" style="display:none" data-confirm="Remove <?= e($m['full_name']) ?>'s membership plan? Check-in history and loyalty points are kept. This cannot be undone.">
           <?= csrf_field() ?><input type="hidden" name="action" value="clear" /><input type="hidden" name="user_id" value="<?= (int) $m['id'] ?>" /><input type="hidden" name="back" value="<?= e($listQs) ?>" />
         </form>
+<?php endif; ?>
       </div>
     </div>
 <?php elseif ($suspend): ?>
@@ -261,7 +305,7 @@ if ($manage):
 <?php endif;
 $afterSite = ob_get_clean();
 
-$pageTitle = 'Memberships — Admin — TITAN / ONYX';
+$pageTitle = 'Memberships — Admin — ONYX GYM';
 $pageCss = ['css/admin.css'];
 $footer = 'short';
 require __DIR__ . '/includes/header.php';
@@ -273,13 +317,14 @@ require __DIR__ . '/includes/header.php';
             <header class="admin-header">
               <span class="page-kicker">Admin / Memberships</span>
               <h1 class="admin-title">MEMBERSHIP MANAGEMENT</h1>
-              <p class="admin-desc">View, activate, edit, renew, suspend, and remove each member's plan in detail.</p>
+              <p class="admin-desc">Take front-desk payments, renew, freeze, suspend and review every member's plan.</p>
             </header>
 
             <div class="admin-stats" id="mem-stats" style="display:grid">
               <div class="admin-stat-card"><p class="admin-stat-label">Total Members</p><p class="admin-stat-value accent" id="stat-mem-total"><?= $stats['total'] ?></p></div>
               <div class="admin-stat-card"><p class="admin-stat-label">Active</p><p class="admin-stat-value" id="stat-mem-active"><?= $stats['active'] ?></p></div>
               <div class="admin-stat-card"><p class="admin-stat-label">Suspended</p><p class="admin-stat-value" id="stat-mem-suspended"><?= $stats['suspended'] ?></p></div>
+              <div class="admin-stat-card"><p class="admin-stat-label">Expiring ≤ 7 days</p><p class="admin-stat-value" id="stat-mem-expiring"><?= $stats['expiring'] ?></p></div>
               <div class="admin-stat-card"><p class="admin-stat-label">No Plan</p><p class="admin-stat-value" id="stat-mem-none"><?= $stats['none'] ?></p></div>
               <div class="admin-stat-card"><p class="admin-stat-label">Elite Members</p><p class="admin-stat-value" id="stat-mem-elite"><?= $stats['elite'] ?></p></div>
               <div class="admin-stat-card"><p class="admin-stat-label">Est. Monthly Revenue</p><p class="admin-stat-value accent" id="stat-mem-revenue"><?= money($stats['revenue']) ?></p></div>
@@ -293,7 +338,7 @@ require __DIR__ . '/includes/header.php';
                 <input type="search" id="memberships-search" name="q" class="admin-search" placeholder="Search by name or email..." value="<?= e($q) ?>" />
               </form>
               <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-<?php foreach (['ALL' => 'All', 'ACTIVE' => 'Active', 'SUSPENDED' => 'Suspended', 'INACTIVE' => 'No Plan', 'STANDARD' => 'Standard', 'ELITE' => 'Elite'] as $key => $label): ?>
+<?php foreach (['ALL' => 'All', 'ACTIVE' => 'Active', 'EXPIRING' => 'Expiring', 'EXPIRED' => 'Expired', 'FROZEN' => 'Frozen', 'SUSPENDED' => 'Suspended', 'INACTIVE' => 'No Plan', 'ELITE' => 'Elite'] as $key => $label): ?>
                 <a class="admin-btn mem-filter-btn<?= $filter === $key ? ' is-active' : '' ?>" href="admin-memberships.php?<?= e(http_build_query(array_filter(['q' => $q, 'filter' => $key !== 'ALL' ? $key : null]))) ?>"><?= $label ?></a>
 <?php endforeach; ?>
               </div>
@@ -324,7 +369,7 @@ require __DIR__ . '/includes/header.php';
                     </td>
                     <td><?= $r['plan'] ? e(MEMBERSHIP_PLANS[$r['plan']]['name']) : '—' ?></td>
                     <td><?= $r['plan'] ? money(MEMBERSHIP_PLANS[$r['plan']]['price']) . '/mo' : '—' ?></td>
-                    <td<?= $r['is_suspended'] ? ' title="Suspended: ' . e($r['suspend_reason'] ?: 'No reason given') . '"' : '' ?>><?= pill($r['eff'], MEM_STYLE[$r['eff']]) ?></td>
+                    <td<?= $r['is_suspended'] ? ' title="Suspended: ' . e($r['suspend_reason'] ?: 'No reason given') . '"' : '' ?>><?= membership_status_pill($r['eff']) ?></td>
                     <td><?= $r['joined_date'] ? fmt_date($r['joined_date']) : '—' ?></td>
                     <td>
 <?php if ($r['expiry_date']): ?>

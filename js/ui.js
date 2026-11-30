@@ -136,4 +136,67 @@
   var reasonField = document.getElementById('mem-suspend-reason-field');
   function toggleReason() { if (reasonField) reasonField.style.display = memStatus.value === 'SUSPENDED' ? 'block' : 'none'; }
   if (memStatus) { memStatus.addEventListener('change', toggleReason); toggleReason(); }
+
+  // Gateway page: Card / GCash tabs (<input data-pay-tab> + <div data-pay-panel hidden>)
+  var tabRadios = document.querySelectorAll('input[data-pay-tab]');
+  function updateTabs() {
+    var checked = document.querySelector('input[data-pay-tab]:checked');
+    document.querySelectorAll('[data-pay-panel]').forEach(function (panel) {
+      panel.hidden = !checked || panel.dataset.payPanel !== checked.value;
+    });
+  }
+  tabRadios.forEach(function (r) { r.addEventListener('change', updateTabs); });
+  if (tabRadios.length) updateTabs();
+
+  // Card number "4242 4242 ..." and expiry "MM/YY" formatting while typing
+  document.querySelectorAll('[data-format="card"]').forEach(function (input) {
+    input.addEventListener('input', function () {
+      var d = input.value.replace(/\D/g, '').slice(0, 19);
+      input.value = d.replace(/(.{4})/g, '$1 ').trim();
+    });
+  });
+  document.querySelectorAll('[data-format="expiry"]').forEach(function (input) {
+    input.addEventListener('input', function () {
+      var d = input.value.replace(/\D/g, '').slice(0, 4);
+      input.value = d.length > 2 ? d.slice(0, 2) + '/' + d.slice(2) : d;
+    });
+  });
+
+  // Prevent double submits: <button data-once> is disabled after the first click
+  document.querySelectorAll('button[data-once]').forEach(function (btn) {
+    if (!btn.form) return;
+    btn.form.addEventListener('submit', function () {
+      setTimeout(function () { btn.disabled = true; btn.textContent = 'Processing…'; }, 0);
+    });
+  });
+
+  // Admin / staff sidebar drawer on phones
+  var drawerBtn = document.querySelector('[data-open-sidebar]');
+  var sidebar = document.getElementById('admin-sidebar');
+  if (drawerBtn && sidebar) {
+    drawerBtn.addEventListener('click', function () {
+      var open = sidebar.classList.toggle('is-open');
+      drawerBtn.setAttribute('aria-expanded', String(open));
+      document.body.classList.toggle('sidebar-open', open);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && sidebar.classList.contains('is-open')) drawerBtn.click();
+    });
+    var scrim = document.querySelector('[data-close-sidebar]');
+    if (scrim) scrim.addEventListener('click', function () { if (sidebar.classList.contains('is-open')) drawerBtn.click(); });
+  }
+
+  // QR codes: <div data-qr="text"> (uses qrcodejs from the CDN when available; the text is shown underneath anyway)
+  var qrEls = document.querySelectorAll('[data-qr]');
+  if (qrEls.length && window.QRCode) {
+    qrEls.forEach(function (el) {
+      el.innerHTML = '';
+      new window.QRCode(el, { text: el.dataset.qr, width: parseInt(el.dataset.qrSize || '160', 10), height: parseInt(el.dataset.qrSize || '160', 10), colorDark: '#000000', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
+    });
+  }
+
+  // Print buttons
+  document.querySelectorAll('[data-print]').forEach(function (btn) {
+    btn.addEventListener('click', function () { window.print(); });
+  });
 })();

@@ -28,11 +28,23 @@
         type: 'line',
         data: { labels: D.labels, datasets: [
           { label: 'Revenue', data: D.revenue, borderColor: ACCENT, backgroundColor: grad(ctx, 360, 'rgba(204,255,0,0.2)', 'rgba(204,255,0,0)'), borderWidth: 2.5, pointRadius: points, tension: 0.4, fill: true },
-          { label: 'Profit (30%)', data: D.profit, borderColor: BLUE, backgroundColor: grad(ctx, 360, 'rgba(136,170,255,0.15)', 'rgba(136,170,255,0)'), borderWidth: 2, pointRadius: points, tension: 0.4, fill: true }
+          { label: 'Gross profit', data: D.profit, borderColor: BLUE, backgroundColor: grad(ctx, 360, 'rgba(136,170,255,0.15)', 'rgba(136,170,255,0)'), borderWidth: 2, pointRadius: points, tension: 0.4, fill: true }
         ] },
         options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
           plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + money(c.parsed.y); } } } },
           scales: { x: { grid: grid, ticks: { maxTicksLimit: 10 } }, y: { grid: grid, ticks: { callback: compact } } } }
+      };
+    },
+    stacked: function () {
+      return {
+        type: 'bar',
+        data: { labels: D.labels, datasets: [
+          { label: 'Shop', data: D.shop, backgroundColor: ACCENT + 'bb', borderColor: ACCENT, borderWidth: 1, borderRadius: 3, stack: 'r' },
+          { label: 'Memberships & services', data: D.membership, backgroundColor: BLUE + 'bb', borderColor: BLUE, borderWidth: 1, borderRadius: 3, stack: 'r' }
+        ] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + money(c.parsed.y); } } } },
+          scales: { x: { stacked: true, grid: grid, ticks: { maxTicksLimit: 10 } }, y: { stacked: true, grid: grid, ticks: { callback: compact } } } }
       };
     },
     area: function (ctx) {
@@ -75,7 +87,7 @@
         type: 'bar',
         data: { labels: D.products, datasets: [
           { label: 'Revenue', data: D.productRevenue, backgroundColor: ACCENT + 'bb', borderColor: ACCENT, borderWidth: 1, borderRadius: 5 },
-          { label: 'Profit (30%)', data: D.productRevenue.map(function (v) { return v * D.profitRate; }), backgroundColor: BLUE + 'bb', borderColor: BLUE, borderWidth: 1, borderRadius: 5 }
+          { label: 'Profit', data: D.productProfit, backgroundColor: BLUE + 'bb', borderColor: BLUE, borderWidth: 1, borderRadius: 5 }
         ] },
         options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false,
           plugins: { legend: { position: 'top', align: 'end' }, tooltip: { callbacks: { label: function (c) { return ' ' + c.dataset.label + ': ' + money(c.parsed.x); } } } },
@@ -89,14 +101,14 @@
       return {
         type: 'radar',
         data: { labels: ['Revenue', 'Profit', 'Order Count'], datasets: D.customers.map(function (c, i) {
-          return { label: c.name, data: [c.revenue / maxR * 100, c.revenue / maxR * 100, c.orders / maxO * 100], borderColor: pal[i], backgroundColor: pal[i] + '22', borderWidth: 2, pointBackgroundColor: pal[i], pointRadius: 4 };
+          return { label: c.name, data: [c.revenue / maxR * 100, Math.max(0, c.profit) / maxR * 100, c.orders / maxO * 100], borderColor: pal[i], backgroundColor: pal[i] + '22', borderWidth: 2, pointBackgroundColor: pal[i], pointRadius: 4 };
         }) },
         options: { responsive: true, maintainAspectRatio: false,
           plugins: { legend: { position: 'right', labels: { boxWidth: 12, padding: 14, font: { size: 11 } } },
             tooltip: { callbacks: { title: function (c) { return c[0].dataset.label; }, label: function (c) {
               var d = D.customers[c.datasetIndex];
               if (c.label === 'Revenue') return ' Revenue: ' + money(d.revenue);
-              if (c.label === 'Profit') return ' Profit: ' + money(d.revenue * D.profitRate);
+              if (c.label === 'Profit') return ' Profit: ' + money(d.profit);
               return ' Orders: ' + d.orders;
             } } } },
           scales: { r: { min: 0, max: 100, grid: { color: 'rgba(255,255,255,0.07)' }, angleLines: { color: 'rgba(255,255,255,0.07)' }, pointLabels: { color: 'rgba(255,255,255,0.6)', font: { size: 11, weight: '600' } }, ticks: { display: false } } } }

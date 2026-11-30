@@ -25,12 +25,15 @@ $co = $_SESSION['checkout'] ?? [
     ] : array_fill_keys(['first', 'last', 'email', 'phone', 'address', 'city', 'province', 'zip'], ''),
     'billing_same' => !$saved,
     'voucher' => null,
+    'use_points' => false,
 ];
+$co['use_points'] = $co['use_points'] ?? false;
+$pointsBalance = (int) get_membership($uid)['loyalty_points'];
 
 $subtotal = cart_subtotal($items);
 $error = '';
 $voucherMsg = null;
-$pay = ['pay_method' => 'CREDIT_CARD'];
+$payMethod = post('pay_method', 'CREDIT_CARD');
 
 $readAddress = function (string $prefix): array {
     $a = [];
@@ -88,46 +91,37 @@ if (is_post()) {
         }
     } elseif ($action === 'voucher_remove') {
         $co['voucher'] = null;
+    } elseif ($action === 'points') {
+        $co['use_points'] = post('use_points') === '1' && $pointsBalance > 0;
     } elseif ($action === 'place_order' && $co['step'] === 3) {
-        $pay = $_POST;
-        $method = post('pay_method');
-        $details = '';
-        $payStatus = 'PAID';
-        if ($method === 'CREDIT_CARD') {
-            $card = preg_replace('/\D/', '', post('card_number'));
-            if (!post('card_name') || strlen($card) < 13 || !post('card_expiry') || !post('card_cvv')) $error = 'Please complete all credit card fields.';
-            $details = 'Card ending in ' . substr($card, -4) . ' (' . post('card_name') . ', exp ' . post('card_expiry') . ')';
-        } elseif ($method === 'GCASH') {
-            $num = preg_replace('/\D/', '', post('gcash_number'));
-            if (!post('gcash_name') || strlen($num) < 10) $error = 'Please enter a valid GCash account name and mobile number.';
-            $details = 'GCash ' . post('gcash_name') . ' — ' . substr($num, 0, 4) . '•••' . substr($num, -4);
-        } elseif ($method === 'BANK_TRANSFER') {
-            if (!post('bank_name') || !post('account_name')) $error = 'Please enter bank name and account name.';
-            $details = post('bank_name') . ' — ' . post('account_name');
-            $payStatus = 'PENDING';
-        } elseif ($method === 'COD') {
-            $details = 'Pay cash on delivery';
-            $payStatus = 'PENDING';
-        } else {
+        $orderItems = array_map(fn($i) => ['product_id' => (int) $i['product_id'], 'quantity' => (int) $i['quantity']], $items);
+        $orderOpts = [
+            'voucher_code' => $co['voucher'],
+            'points' => $co['use_points'] ? $pointsBalance : 0,
+            'shipping' => $toInfo($co['shipping']),
+            'billing' => $co['billing_same'] ? null : $toInfo($co['billing']),
+        ];
+        if (!in_array($payMethod, ['CREDIT_CARD', 'GCASH', 'COD'], true)) {
             $error = 'Please choose a payment method.';
-        }
-
-        if (!$error) {
+        } elseif ($payMethod === 'COD') {
             try {
-                $orderId = create_order($uid, array_map(fn($i) => ['product_id' => $i['product_id'], 'quantity' => $i['quantity']], $items), [
-                    'voucher_code' => $co['voucher'],
-                    'shipping' => $toInfo($co['shipping']),
-                    'billing' => $co['billing_same'] ? null : $toInfo($co['billing']),
-                    'payment' => ['method' => $method, 'status' => $payStatus, 'details' => $details],
-                ]);
-                q('DELETE FROM cart_items WHERE user_id = ? AND selected = 1', [$uid]);
-                $total = (float) val('SELECT total_amount FROM orders WHERE id = ?', [$orderId]);
-                add_loyalty_points($uid, (int) floor($total / 100));
+                $orderId = create_order($uid, $orderItems, $orderOpts + ['payment' => ['method' => 'COD', 'details' => 'Pay cash on delivery']]);
+                after_order_placed($uid, $orderId, $orderItems);
                 unset($_SESSION['checkout']);
                 redirect('order-confirmed.php?id=' . $orderId);
             } catch (RuntimeException $ex) {
                 $error = 'Checkout failed. ' . $ex->getMessage();
             }
+        } else {
+            // Card / GCash → ONYX Pay gateway. The order is only created after the payment succeeds.
+            $vd = 0;
+            try { $vd = $co['voucher'] ? validate_voucher($co['voucher'], $subtotal)['discount'] : 0; } catch (RuntimeException $ex) { $co['voucher'] = null; }
+            $t = calc_totals($subtotal, $user['discount_type'] ?: 'NONE', $vd, $orderOpts['points']);
+            $count = array_sum(array_column($orderItems, 'quantity'));
+            $token = create_intent($uid, 'ORDER', 'Shop order · ' . $count . ' item' . ($count === 1 ? '' : 's'), $t['total_amount'],
+                $orderOpts + ['items' => $orderItems, 'back' => 'checkout.php']);
+            $_SESSION['checkout'] = $co;
+            go_pay($token);
         }
     }
     $_SESSION['checkout'] = $co;
@@ -145,9 +139,9 @@ if ($co['voucher']) {
         $_SESSION['checkout'] = $co;
     }
 }
-$totals = calc_totals($subtotal, $user['discount_type'] ?: 'NONE', $voucherDiscount);
+$totals = calc_totals($subtotal, $user['discount_type'] ?: 'NONE', $voucherDiscount, $co['use_points'] ? $pointsBalance : 0);
 $step = $co['step'];
-$payMethod = $pay['pay_method'] ?? 'CREDIT_CARD';
+$redeemable = loyalty_redeemable($pointsBalance, $subtotal);
 
 $addrFields = function (string $prefix, array $a, bool $required) {
     $req = ($prefix === 'bill' ? ' data-required' : '') . ($required ? ' required' : '');
@@ -159,7 +153,7 @@ $addrFields = function (string $prefix, array $a, bool $required) {
         . $f('zip', 'Zip Code');
 };
 
-$pageTitle = 'Checkout — TITAN / ONYX';
+$pageTitle = 'Checkout — ONYX GYM';
 $pageCss = ['css/member.css'];
 $footer = 'minimal';
 require __DIR__ . '/includes/header.php';
@@ -219,61 +213,25 @@ require __DIR__ . '/includes/header.php';
                   <input type="hidden" name="action" value="place_order" />
                   <fieldset class="checkout-pay-methods">
                     <legend class="checkout-pay-legend">Payment Method</legend>
-<?php foreach (PAYMENT_LABELS as $value => $label): ?>
+<?php foreach (['CREDIT_CARD' => 'Credit / Debit Card', 'GCASH' => 'GCash', 'COD' => 'Cash on Delivery (COD)'] as $value => $label): ?>
                     <label class="checkout-pay-option">
                       <input type="radio" name="pay_method" value="<?= $value ?>"<?= $payMethod === $value ? ' checked' : '' ?> />
-                      <span><?= $value === 'COD' ? 'Cash on Delivery (COD)' : e($label) ?></span>
+                      <span><?= e($label) ?></span>
                     </label>
 <?php endforeach; ?>
                   </fieldset>
-
-                  <div class="checkout-pay-details" data-pay-panel="CREDIT_CARD" id="pay-details-card">
-                    <div class="member-field">
-                      <label for="pay-card-name">Name on Card</label>
-                      <input type="text" id="pay-card-name" name="card_name" value="<?= e($pay['card_name'] ?? '') ?>" />
-                    </div>
-                    <div class="member-field">
-                      <label for="pay-card-number">Card Number</label>
-                      <input type="text" id="pay-card-number" name="card_number" placeholder="0000 0000 0000 0000" maxlength="19" inputmode="numeric" value="<?= e($pay['card_number'] ?? '') ?>" />
-                    </div>
-                    <div class="member-field-row">
-                      <div class="member-field">
-                        <label for="pay-expiry">Expiry Date</label>
-                        <input type="text" id="pay-expiry" name="card_expiry" placeholder="MM/YY" maxlength="5" value="<?= e($pay['card_expiry'] ?? '') ?>" />
-                      </div>
-                      <div class="member-field">
-                        <label for="pay-cvv">CVV</label>
-                        <input type="text" id="pay-cvv" name="card_cvv" placeholder="123" maxlength="4" inputmode="numeric" />
-                      </div>
-                    </div>
+                  <div class="checkout-pay-details" data-pay-panel="CREDIT_CARD">
+                    <p class="checkout-pay-note">You'll enter your card on the secure ONYX Pay page next. We never store your card number.</p>
                   </div>
-                  <div class="checkout-pay-details" data-pay-panel="GCASH" id="pay-details-gcash" style="display:none">
-                    <div class="member-field">
-                      <label for="pay-gcash-name">GCash Account Name</label>
-                      <input type="text" id="pay-gcash-name" name="gcash_name" value="<?= e($pay['gcash_name'] ?? '') ?>" />
-                    </div>
-                    <div class="member-field">
-                      <label for="pay-gcash-number">GCash Mobile Number</label>
-                      <input type="tel" id="pay-gcash-number" name="gcash_number" placeholder="09XX XXX XXXX" value="<?= e($pay['gcash_number'] ?? '') ?>" />
-                    </div>
+                  <div class="checkout-pay-details" data-pay-panel="GCASH" style="display:none">
+                    <p class="checkout-pay-note">You'll confirm with your GCash number and authentication code on the next page.</p>
                   </div>
-                  <div class="checkout-pay-details" data-pay-panel="COD" id="pay-details-cod" style="display:none">
+                  <div class="checkout-pay-details" data-pay-panel="COD" style="display:none">
                     <p class="checkout-pay-note">Pay with cash when your order is delivered. Your shipping phone number will be used for coordination.</p>
-                  </div>
-                  <div class="checkout-pay-details" data-pay-panel="BANK_TRANSFER" id="pay-details-bank" style="display:none">
-                    <div class="member-field">
-                      <label for="pay-bank-name">Bank Name</label>
-                      <input type="text" id="pay-bank-name" name="bank_name" placeholder="e.g. BDO, BPI, Metrobank" value="<?= e($pay['bank_name'] ?? '') ?>" />
-                    </div>
-                    <div class="member-field">
-                      <label for="pay-account-name">Account Name</label>
-                      <input type="text" id="pay-account-name" name="account_name" value="<?= e($pay['account_name'] ?? '') ?>" />
-                    </div>
-                    <p class="checkout-pay-note">Transfer instructions will be sent to your email after placing the order.</p>
                   </div>
                   <div class="member-form-actions">
                     <button type="submit" class="member-btn member-btn--ghost" form="back-form-2">Back</button>
-                    <button type="submit" class="member-btn" id="btn-place-order">Place Order</button>
+                    <button type="submit" class="member-btn" id="btn-place-order" data-once>Place Order · <?= money($totals['total_amount']) ?></button>
                   </div>
                 </form>
                 <form id="back-form-2" method="post" style="display:none"><?= csrf_field() ?><input type="hidden" name="action" value="back" /><input type="hidden" name="to" value="2" /></form>
@@ -283,6 +241,18 @@ require __DIR__ . '/includes/header.php';
 
             <aside class="shop-summary-panel">
               <div id="checkout-summary"><?= order_summary_html($items, $totals, $co['voucher']) ?></div>
+<?php if ($pointsBalance > 0): ?>
+              <form method="post" class="points-box">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="points" />
+                <input type="hidden" name="use_points" value="0" />
+                <label class="checkout-same-as">
+                  <input type="checkbox" name="use_points" value="1" data-autosubmit<?= $co['use_points'] ? ' checked' : '' ?> />
+                  <span>Use loyalty points — you have <strong><?= number_format($pointsBalance) ?></strong> pts (save up to <?= money($redeemable) ?>)</span>
+                </label>
+                <noscript><button type="submit" class="voucher-btn">Update</button></noscript>
+              </form>
+<?php endif; ?>
               <!-- Voucher — sits inside the card, below the order summary -->
               <div style="border-top:1px solid var(--border);margin-top:1rem;padding-top:1rem">
                 <p style="font-size:0.7rem;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-muted);margin:0 0 0.4rem">Voucher Code</p>

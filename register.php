@@ -18,8 +18,8 @@ if (is_post()) {
         $error = 'Please enter a valid email address.';
     } elseif ($password !== $password2) {
         $error = 'Passwords do not match.';
-    } elseif (strlen($password) < 6) {
-        $error = 'Password must be at least 6 characters.';
+    } elseif ($pwProblem = password_problem($password)) {
+        $error = $pwProblem;
     } elseif (!$f['sq1'] || !$f['sq2'] || !$f['sq3'] || $f['sa1'] === '' || $f['sa2'] === '' || $f['sa3'] === '') {
         $error = 'Please select and answer all 3 security questions.';
     } elseif ($f['sq1'] === $f['sq2'] || $f['sq1'] === $f['sq3'] || $f['sq2'] === $f['sq3']) {
@@ -41,6 +41,9 @@ if (is_post()) {
             'security_question_3' => $f['sq3'], 'security_answer_3' => hash_answer($f['sa3']),
             'created_at' => now(),
         ]);
+        mail_user($id, 'Welcome to ONYX GYM', 'Welcome, ' . first_name($f['name']) . '!',
+            '<p>Your account is ready. Next steps:</p><ol><li>Complete your profile</li><li>Pick a membership plan (or buy a day pass)</li><li>Book your first class</li></ol>',
+            'Go to my dashboard', 'dashboard.php');
         login_user(['id' => $id]);
         flash('success', 'Account created! Set up your profile below.');
         redirect('complete-profile.php');
@@ -65,7 +68,7 @@ require __DIR__ . '/includes/header.php';
             <header class="auth-header">
               <span class="page-kicker">Onboarding</span>
               <h1 class="auth-title page-title">REGISTER</h1>
-              <p class="auth-lead">Create your member identity. No payment is processed on this demo form.</p>
+              <p class="auth-lead">Create your account to buy a membership, book classes and shop.</p>
             </header>
             <div class="auth-card">
               <form class="auth-form" action="register.php" method="post" novalidate>
@@ -85,6 +88,7 @@ require __DIR__ . '/includes/header.php';
                       <input id="reg-password" name="password" type="password" autocomplete="new-password" required />
                       <?= auth_eye('reg-password') ?>
                     </div>
+                    <small class="field-hint"><?= e(password_hint()) ?></small>
                   </div>
                   <div class="form-field">
                     <label for="reg-password2">Confirm Password</label>

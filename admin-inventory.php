@@ -223,7 +223,7 @@ require __DIR__ . '/includes/header.php';
                       </div>
                     </td>
                     <td><span style="font-size:0.7rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:rgba(255,255,255,0.06);color:var(--text-muted)"><?= e($p['category'] ?: '—') ?></span></td>
-                    <td><strong><?= money($p['price']) ?></strong></td>
+                    <td><strong><?= money($p['price']) ?></strong><br /><span style="font-size:0.7rem;color:var(--text-muted)" title="Cost price · margin">cost <?= money($p['cost_price'], 0) ?> · <?= (float) $p['price'] > 0 ? round(((float) $p['price'] - (float) $p['cost_price']) / (float) $p['price'] * 100) : 0 ?>%</span></td>
                     <td>
 <?php if ($stock === 0): ?>
                       <span style="color:#ff5555;font-weight:700" title="Out of stock">0 <span style="font-size:0.65rem">OUT</span></span>

@@ -27,7 +27,7 @@ if (is_post()) {
         if (!in_array($form['discount_type'], ['NONE', 'PWD', 'SENIOR'], true)) $form['discount_type'] = 'NONE';
         if ($form['full_name'] === '' || !filter_var($form['email'], FILTER_VALIDATE_EMAIL)) $formError = 'Enter a name and a valid email.';
         elseif (!$id && $password === '') $formError = 'Password is required for new customers.';
-        elseif ($password !== '' && strlen($password) < 6) $formError = 'Password must be at least 6 characters.';
+        elseif ($password !== '' && ($pwProblem = password_problem($password))) $formError = $pwProblem;
         elseif (email_taken($form['email'], $id)) $formError = 'That email is already used by another account.';
         elseif ($id && !$c) $formError = 'Customer not found.';
         if (!$formError) {
@@ -74,7 +74,7 @@ $q = get('q');
 $customers = rows("SELECT u.*, m.plan, m.status AS m_status, m.is_suspended, m.suspend_reason, m.joined_date, m.expiry_date
                    FROM users u LEFT JOIN memberships m ON m.user_id = u.id WHERE u.role = 'CUSTOMER' ORDER BY u.id");
 foreach ($customers as &$c) {
-    $c['mem_status'] = membership_status(['plan' => $c['plan'], 'status' => $c['m_status'] ?: 'INACTIVE', 'is_suspended' => $c['is_suspended'] ?? 0]);
+    $c['mem_status'] = membership_status(['plan' => $c['plan'], 'status' => $c['m_status'] ?: 'INACTIVE', 'is_suspended' => $c['is_suspended'] ?? 0, 'expiry_date' => $c['expiry_date']]);
 }
 unset($c);
 $filtered = $q === '' ? $customers : array_values(array_filter($customers, fn($c) =>
@@ -252,7 +252,7 @@ require __DIR__ . '/includes/header.php';
                     <td><?= e($u['email']) ?></td>
                     <td><?= e($u['phone'] ?: '—') ?></td>
                     <td><?= e($u['discount_type'] ?: 'NONE') ?></td>
-                    <td<?= $ms === 'SUSPENDED' ? ' title="Suspended: ' . e($u['suspend_reason'] ?: 'No reason given') . '"' : '' ?>><?= pill($ms, MEM_STATUS_STYLE[$ms]) ?></td>
+                    <td<?= $ms === 'SUSPENDED' ? ' title="Suspended: ' . e($u['suspend_reason'] ?: 'No reason given') . '"' : '' ?>><?= membership_status_pill($ms) ?></td>
                     <td><?= fmt_date($u['created_at']) ?></td>
                     <td>
                       <div class="admin-table-actions">
