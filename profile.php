@@ -17,9 +17,8 @@ $fields = [
     'Date of Birth' => e($user['date_of_birth'] ? fmt_long($user['date_of_birth']) : '—'),
     'Membership Type' => e($plan ? $plan['name'] : 'None'),
     'Joined Date' => e(fmt_long($m['joined_date'] ?: $user['created_at'])),
-    'Membership Status' => $status === 'ACTIVE'
-        ? '<span class="member-badge member-badge--active">Active</span>'
-        : '<span class="member-badge member-badge--inactive">' . ($status === 'SUSPENDED' ? 'Suspended' : 'Inactive') . '</span>',
+    'Member ID' => e(member_id($user['id'])),
+    'Membership Status' => membership_status_pill($status),
 ];
 
 $pageTitle = 'Profile — ONYX GYM';

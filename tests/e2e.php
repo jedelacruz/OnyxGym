@@ -8,6 +8,7 @@
 //
 // Every test creates its own data, so it can be run against the sample database.
 // ============================================
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../includes/functions.php';
 
 $BASE = rtrim($argv[1] ?? 'http://127.0.0.1:8090', '/');

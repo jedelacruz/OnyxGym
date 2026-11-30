@@ -575,7 +575,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 INSERT INTO users (id, full_name, email, password, phone, role, discount_type, address, city, province, zip_code, gender, date_of_birth,
   emergency_contact_name, emergency_contact_relationship, emergency_contact_phone, emergency_contact_address, profile_completed,
   security_question_1, security_answer_1, security_question_2, security_answer_2, security_question_3, security_answer_3, created_at) VALUES
-(1, 'Gym Owner', 'admin@onyxgym.ph', '$2b$10$TNBhJ6npFYSbxv.7HZJqIufx3iloD0ysPD1VNXCEo9NW2EGjH7TWO', '09170000001', 'ADMIN', 'NONE',
+(1, 'Andrea Lim', 'admin@onyxgym.ph', '$2b$10$TNBhJ6npFYSbxv.7HZJqIufx3iloD0ysPD1VNXCEo9NW2EGjH7TWO', '09170000001', 'ADMIN', 'NONE',
   NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, NULL, NULL, NULL, NULL, NULL, NULL, DATE_SUB(NOW(), INTERVAL 150 DAY)),
 (2, 'Maria Santos', 'maria.santos@gmail.com', '$2b$10$TNBhJ6npFYSbxv.7HZJqIufx3iloD0ysPD1VNXCEo9NW2EGjH7TWO', '09171234567', 'CUSTOMER', 'NONE',
   '12 Rizal St., Brgy. Holy Spirit', 'Quezon City', 'Metro Manila', '1127', 'Female', '1995-03-15',

@@ -4,6 +4,7 @@
 // Run:  C:\xampp\php\php.exe tests\unit.php
 // (needs the database for the bootstrap, but changes nothing)
 // ============================================
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require __DIR__ . '/../includes/functions.php';
 
 $pass = 0;

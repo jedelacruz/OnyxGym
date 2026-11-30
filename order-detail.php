@@ -65,7 +65,7 @@ require __DIR__ . '/includes/header.php';
 ?>
       <main class="page-inner" id="main">
         <div class="member-wrap">
-          <a href="member-orders.php" class="member-back-link">← Back to Orders</a>
+          <div class="receipt-actions no-print"><a href="member-orders.php" class="member-back-link">← Back to Orders</a><button type="button" class="member-btn member-btn--ghost" data-print>Print / Save as PDF</button></div>
           <h1 class="member-greeting" style="font-size:clamp(1.5rem,3vw,2rem);margin-bottom:1.5rem">ORDER DETAILS</h1>
 
 <?php if (!$order): ?>

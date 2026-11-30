@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/includes/functions.php';
-$pageTitle = 'The Lab — ONYX GYM';
+$pageTitle = 'The Facility — ONYX GYM';
 $footer = 'full';
 require __DIR__ . '/includes/header.php';
 ?>
@@ -8,8 +8,8 @@ require __DIR__ . '/includes/header.php';
         <section class="page-hero page-hero--bleed">
           <div class="lab-hero-bg" aria-hidden="true"></div>
           <div class="page-hero-center">
-            <span class="page-kicker">Facility Protocol 01</span>
-            <h1 class="page-title">FORGING<BR>AREA</h1>
+            <span class="page-kicker">The facility</span>
+            <h1 class="page-title">INSIDE<br />ONYX GYM</h1>
             <p class="page-desc page-desc--prose">
               A 2,500 sqm training floor, studios and recovery suite in the heart of BGC, Taguig. Open 24/7.
             </p>
@@ -18,9 +18,9 @@ require __DIR__ . '/includes/header.php';
 
         <section class="section-padding banner-strip">
           <div class="content-narrow">
-            <h2 class="page-headline">ENGINEERED FOR SUPREMACY</h2>
+            <h2 class="page-headline">EVERYTHING YOU NEED TO TRAIN</h2>
             <p class="uppercase-wide text-muted page-lead">
-              Every lux of light, every gram of air, and every Newton of resistance is calibrated daily
+              Cleaned every shift, equipment checked daily, coaches on the floor from 6 AM to 10 PM
             </p>
           </div>
         </section>
@@ -28,34 +28,34 @@ require __DIR__ . '/includes/header.php';
         <section class="section-padding facility-grid">
           <article class="facility-card glass-card">
             <div class="facility-pulse" aria-hidden="true"></div>
-            <img loading="lazy" decoding="async" src="assets/images/facility-01.jpg" alt="Neural Synergy Zone" referrerpolicy="no-referrer" />
+            <img loading="lazy" decoding="async" src="assets/images/facility-01.jpg" alt="Free-weights area with benches and dumbbell racks" referrerpolicy="no-referrer" />
             <div class="facility-card-body">
-              <h3>Neural Synergy Zone</h3>
-              <p>Equipped with real-time biometric telemetry and AI-driven load adjustment systems.</p>
+              <h3>Free Weights</h3>
+              <p>Dumbbells from 2.5 to 50 kg, adjustable benches, racks and lifting platforms. Home of Strength Foundations and the Elite Powerlifting Clinic.</p>
             </div>
           </article>
           <article class="facility-card glass-card">
             <div class="facility-pulse" aria-hidden="true"></div>
-            <img loading="lazy" decoding="async" src="assets/images/facility-02.jpg" alt="Iso-Kinetic Chamber" referrerpolicy="no-referrer" />
+            <img loading="lazy" decoding="async" src="assets/images/facility-02.jpg" alt="Cardio deck with treadmills, bikes and rowers" referrerpolicy="no-referrer" />
             <div class="facility-card-body">
-              <h3>Iso-Kinetic Chamber</h3>
-              <p>Advanced resistance protocols designed for maximum fiber recruitment and CNS efficiency.</p>
+              <h3>Cardio Deck</h3>
+              <p>Curved and motor treadmills, bikes, rowers and climbers by the windows. HIIT Burn runs here and in Studio A.</p>
             </div>
           </article>
           <article class="facility-card glass-card">
             <div class="facility-pulse" aria-hidden="true"></div>
-            <img loading="lazy" decoding="async" src="assets/images/facility-03.jpg" alt="Hyper-Recovery Pods" referrerpolicy="no-referrer" />
+            <img loading="lazy" decoding="async" src="assets/images/facility-03.jpg" alt="Bright studio set up for yoga and mobility" referrerpolicy="no-referrer" />
             <div class="facility-card-body">
-              <h3>Hyper-Recovery Pods</h3>
-              <p>Cryogenic and infrared integration for near-instant metabolic reset and tissue repair.</p>
+              <h3>Studios &amp; Recovery</h3>
+              <p>Two studios for Mobility Flow and Recovery Yoga, plus a sauna and ice-bath suite (unlimited for Elite).</p>
             </div>
           </article>
           <article class="facility-card glass-card">
             <div class="facility-pulse" aria-hidden="true"></div>
-            <img loading="lazy" decoding="async" src="assets/images/facility-04.jpg" alt="The Bio-Bar" referrerpolicy="no-referrer" />
+            <img loading="lazy" decoding="async" src="assets/images/facility-04.jpg" alt="Combat room with heavy bags and a boxing ring" referrerpolicy="no-referrer" />
             <div class="facility-card-body">
-              <h3>The Bio-Bar</h3>
-              <p>Custom nutrient sequencing based on your immediate post-session hormonal data.</p>
+              <h3>Combat Room</h3>
+              <p>Full-size ring, heavy and speed bags. Boxing Fundamentals every Saturday — gloves provided.</p>
             </div>
           </article>
         </section>

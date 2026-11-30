@@ -7,7 +7,7 @@ require __DIR__ . '/includes/header.php';
       <main class="page-inner" id="main">
         <section class="section-padding section--tight-bottom">
           <div class="page-hero-intro text-center">
-            <span class="page-kicker">Data Protocol</span>
+            <span class="page-kicker">Your data</span>
             <h1 class="page-title">PRIVACY</h1>
             <p class="policy-meta">Last updated · May 2026 · BGC Node 01</p>
             <p class="uppercase-wide text-muted mb-0">How ONYX GYM collects, uses, and protects your information.</p>

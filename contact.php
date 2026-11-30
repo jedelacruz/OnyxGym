@@ -40,7 +40,7 @@ require __DIR__ . '/includes/header.php';
               <span class="page-kicker">Signal Command</span>
               <h1 class="page-title">GET IN TOUCH</h1>
               <p class="uppercase-wide text-muted">
-                Have a question about the protocol? Our team is ready to assist.
+                Questions about memberships, classes or an order? We usually reply within 4 hours.
               </p>
             </div>
 

@@ -377,3 +377,10 @@ a.ov-kpi:hover { border-color: rgba(204, 255, 0, 0.35); }
 
 .skip-link { position: absolute; left: -9999px; top: 0; }
 .skip-link:focus { left: 1rem; top: 1rem; z-index: 200; background: var(--accent); color: var(--ink); padding: 0.5rem 1rem; border-radius: 999px; font-weight: 700; }
+
+/* Phone menu: scrolls when it has many links and is fully hidden when closed */
+.mobile-menu { overflow-y: auto; visibility: hidden; justify-content: flex-start; gap: 2rem; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.35s; }
+.mobile-menu.is-open { visibility: visible; transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s; }
+.mobile-menu > div { display: flex; flex-direction: column; gap: 2rem; min-height: 100%; }
+.mobile-menu-links a { font-size: clamp(1.4rem, 6vw, 2.2rem) !important; }
+.mobile-menu-auth { margin-top: auto; }

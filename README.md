@@ -1,136 +1,141 @@
-# ONYX GYM — PHP version
+# ONYX GYM
 
-The same TITAN / ONYX gym website (same pages, same design, same features), rebuilt with **PHP + MySQL + HTML + CSS**.
-The Spring Boot backend and the big JavaScript files are gone: every page is a `.php` file that reads and saves
-its own data, and the browser just shows the HTML PHP sends back.
+A complete gym website and management system built with **PHP 8 + MySQL + HTML/CSS** (a little vanilla JS).
+Members buy plans, check in with a QR code, book classes and trainers, and shop for gear. Front-desk staff
+run check-in and classes. The owner sees revenue, profit and everything else.
+
+Runs on stock **XAMPP**. No Composer, no framework, no internet required (a few extras load from a CDN when online).
 
 ---
 
-## 1. What you need
+## 1. Setup (Windows + XAMPP)
 
-- **XAMPP** (Apache + MySQL/MariaDB + PHP 8.0 or newer) — https://www.apachefriends.org
-- A browser
+1. Copy this folder to `C:\xampp\htdocs\onyx-gym\` (any folder name works).
+2. In the **XAMPP Control Panel**, start **Apache** and **MySQL**.
+3. Create the database (either way):
+   - **phpMyAdmin** → http://localhost/phpmyadmin → **Import** → choose `database/onyx_gym.sql` → **Go**
+   - **Command line:** `C:\xampp\mysql\bin\mysql -u root < C:\xampp\htdocs\onyx-gym\database\onyx_gym.sql`
+4. Open **http://localhost/onyx-gym/**
 
-## 2. First-time setup (Windows + XAMPP)
+If your MySQL `root` has a password or another port, edit `includes/config.php`.
 
-1. **Copy the folder** `onyx-gym-php` into `C:\xampp\htdocs\`
-   → you should have `C:\xampp\htdocs\onyx-gym-php\index.php`
-2. Open the **XAMPP Control Panel** and click **Start** for **Apache** and **MySQL**.
-3. **Create the database** (pick one):
-   - **phpMyAdmin:** open http://localhost/phpmyadmin → **Import** tab → **Choose File** →
-     `onyx-gym-php/database/onyx_gym.sql` → **Import** (or **Go**).
-   - **Command line:** open the XAMPP **Shell** and run
-     ```
-     mysql -u root < C:\xampp\htdocs\onyx-gym-php\database\onyx_gym.sql
-     ```
-4. Open **http://localhost/onyx-gym-php/** in your browser. Done.
+> `database/onyx_gym.sql` **drops and rebuilds** the `onyx_gym` database with fresh sample data every time.
+> Dates in the sample data are relative to when you import, so re-import before a demo.
 
-If your MySQL `root` user has a password, or MySQL runs on a different port, edit `includes/config.php`.
+Without Apache you can also run `C:\xampp\php\php.exe -S 127.0.0.1:8090` in this folder and open http://127.0.0.1:8090.
 
-## 3. Re-running / resetting the database
+## 2. Sample logins
 
-`database/onyx_gym.sql` **drops and re-creates** the whole `onyx_gym` database every time, so to start fresh
-just import it again (step 3 above). It's safe to run as many times as you like.
+Every password is **`password123`**.
 
-> ⚠ Re-importing **erases everything** added through the website (new accounts, orders, uploads in the
-> database, etc.) and puts the sample data back.
-
-To only look at the data, use phpMyAdmin → `onyx_gym` → pick a table → **Browse**.
-
-## 4. Sample logins
-
-Every account's password is **`password123`**.
-
-| Email | Role | Good for testing |
+| Email | Role | Good for showing |
 |---|---|---|
-| admin@gmail.com | Admin | the whole admin panel |
-| maria.santos@gmail.com | Customer | Elite member, has orders, notifications, a review to write (order #11) |
-| juan.delacruz@gmail.com | Customer | PWD 20% discount, Standard member, a pending refund |
-| nena.reyes@gmail.com | Customer | Senior 20% discount, plan expired (shows "Renew") |
-| alex.bautista@gmail.com | Customer | brand-new account: profile not completed, items in cart |
-| chloe.villanueva@gmail.com | Customer | membership suspended |
+| admin@onyxgym.ph | **Owner** | overview, analytics, payments, exports, email outbox, staff accounts |
+| staff@onyxgym.ph | **Front desk** | check-in, classes & rosters, PT requests, cash payments, orders |
+| maria.santos@gmail.com | Member · Elite | QR card, booked classes, PT sessions, 1,398 loyalty points, wishlist |
+| juan.delacruz@gmail.com | Member · Standard · PWD | 20% discount, upgrade with proration, pending refund, PT request |
+| nena.reyes@gmail.com | Member · Senior | plan **expired** → check-in denied, renew flow |
+| chloe.villanueva@gmail.com | Member · Elite | **suspended** → check-in denied with reason |
+| alex.bautista@gmail.com | New account | profile not completed, items in cart, a day pass for tomorrow |
 
-Vouchers to try at checkout: `WELCOME10` (10% off, max ₱500), `FLAT500` (₱500 off ₱5,000+), `ONYX20`.
+Vouchers: `WELCOME10` (10%, max ₱500), `FLAT500` (₱500 off ₱5,000+), `ONYX20` (20%, max ₱1,000).
 
-## 5. Project structure
+## 3. Payments — ONYX Pay (simulated, TEST MODE)
 
-```
-onyx-gym-php/
-├── index.php, shop.php, membership.php, ...   one .php file per page (same names as the old .html pages)
-├── includes/
-│   ├── config.php        database login (edit this if needed)
-│   ├── db.php            PDO connection + small query helpers: rows(), row(), val(), insert(), update()
-│   ├── functions.php     shared logic: login/session, prices & discounts, vouchers, cart, orders,
-│   │                     memberships, notifications, audit log, image uploads, recycle bin
-│   ├── header.php        <head> + navigation bar (guest / member / admin)
-│   ├── footer.php        footer + scripts
-│   └── admin_sidebar.php admin menu
-├── css/                  the original stylesheets (unchanged) + php-extras.css (a few small additions)
-├── js/
-│   ├── site.js           the original animations (cursor, scroll bar, reveal effects, mobile menu)
-│   ├── ui.js             tiny helpers only: show password, open the bell menu, close popups,
-│   │                     payment-method tabs, image preview, "are you sure?" boxes
-│   └── analytics-charts.js  draws the admin charts (the numbers are calculated in PHP)
-├── assets/               images and video (unchanged)
-├── uploads/              product / refund / report / review photos uploaded through the site
-└── database/onyx_gym.sql full schema + sample data
-```
+Card and GCash payments go to a gateway page (`pay.php`) clearly marked **TEST MODE**. No real money moves and
+card numbers are never stored (only brand + last 4). Each payment link can be paid **once**, so refreshing or
+pressing Back never charges twice. To plug in a real gateway (e.g. PayMongo), replace `gateway_charge()` in
+`includes/payments.php`.
 
-## 6. How a page works
-
-Every page follows the same pattern, top to bottom:
-
-```php
-<?php
-require __DIR__ . '/includes/functions.php';   // session, database, helpers
-$user = require_member();                       // or require_admin(); sends guests to login
-
-if (is_post()) {                                // 1. a form on this page was submitted
-    verify_csrf();                              //    security check
-    // ...validate, save to the database...
-    flash('success', 'Saved!');                 //    message for the next page
-    redirect('this-page.php');                  //    reload (so refresh doesn't re-submit)
-}
-
-$items = rows('SELECT ... WHERE user_id = ?', [$user['id']]);   // 2. load data
-
-require __DIR__ . '/includes/header.php';       // 3. print the page
-?>
-  ... HTML with <?= e($value) ?> ...
-<?php require __DIR__ . '/includes/footer.php'; ?>
-```
-
-- **Login** uses a PHP session (`$_SESSION['user_id']`) and `password_hash()` / `password_verify()`.
-- **Pop-ups** (edit customer, adjust stock, write review, …) are opened with a link like
-  `admin-customers.php?modal=edit&id=5`; PHP prints the pop-up already open.
-- **Filters and search** are normal `GET` forms (`admin-orders.php?status=PENDING&q=maria`).
-- **Multi-step forms** (checkout, membership activation, forgot password) remember the steps in `$_SESSION`.
-- All SQL uses prepared statements (`?` placeholders), all output is escaped with `e()`,
-  and every form has a CSRF token.
-
-## 7. What changed from the original version
-
-| Before | Now |
+| Test number | Result |
 |---|---|
-| Spring Boot API on `localhost:8080` + `js/api.js` | PHP talks to MySQL directly — no Java server to run |
-| `nav.js`, `admin.js` built the menus in the browser | `includes/header.php` / `admin_sidebar.php` |
-| Memberships, refunds, facility reports, contact messages, recycle bin, billing address and loyalty points were saved in the **browser's localStorage** (lost on another device) | Real tables: `memberships`, `refunds`, `facility_reports`, `contact_messages`, `recycle_bin`, `billing_addresses`, `membership_requests` |
-| Reviews were in localStorage | `reviews` table (photos saved in `uploads/reviews/`) |
-| Images uploaded to the Java server | Saved to `uploads/products/` |
-| Notifications polled the API every 8 s | Loaded with each page |
+| `4242 4242 4242 4242` (Visa), `5555 5555 5555 4444` (Mastercard) | approved |
+| any valid card ending `0002` (e.g. `4000 0000 0000 0002`) | declined by bank |
+| any valid card ending `9995` (e.g. `4000 0000 0000 9995`) | insufficient funds |
+| GCash: any `09XXXXXXXXX` + any 6-digit code | approved |
+| GCash code `000000` / number ending `0002` | wrong code / no balance |
 
-Some small improvements came with the rewrite: cancelling an order puts the stock back, a refund approval marks the
-payment as refunded, the Recycle Bin restores customers with their original password, and the admin can apply a
-member's downgrade request from the Memberships pop-up.
+Use any future expiry (e.g. `12/30`) and any 3-digit CVV. Front-desk staff can also record **cash** payments.
 
-## 8. Troubleshooting
+## 4. Email
 
-- **"Database connection failed"**: MySQL isn't started in XAMPP, the SQL file wasn't imported, or the login in
-  `includes/config.php` is wrong.
-- **Blank page**: turn on errors. In `C:\xampp\php\php.ini` set `display_errors = On`, then restart Apache.
-- **Image upload fails**: images must be JPG/PNG/WEBP/GIF and under 5 MB (also check `upload_max_filesize` in php.ini).
-- **Charts don't show** on Admin → Analytics: they load Chart.js from the internet (cdn.jsdelivr.net), so you need a
-  connection. The numbers above the charts still show without it.
+Every email (welcome, receipts, order updates, class bookings, waitlist spots, 3-day expiry reminders, expired
+notices, password reset links) is saved in **Owner → Email Outbox**, where you can open it exactly as the member
+would see it — including clicking the password-reset link. To also send real emails, fill in the SMTP settings in
+`includes/config.php` (e.g. Gmail + an App Password). A small SMTP client is built in.
+
+## 5. Feature tour
+
+**Members**
+- Register (strong passwords), complete profile, choose **Standard ₱3,500** or **Elite ₱15,000** per 30 days
+- Dashboard with a **signed check-in QR code**, upcoming classes / PT, visits, loyalty points
+- **Renew** early (adds 30 days to the current expiry) · **Upgrade** to Elite paying only the prorated difference
+  · **Downgrade** at next renewal · **Freeze** 7–30 days once per term (expiry moves back; unfreeze gives unused days back)
+- **Class schedule**: book, cancel up to 2 h before, **waitlist** with automatic promotion + email
+- **Personal training** with a coach: Elite gets 2 free per month, otherwise ₱1,000; cancel ≥ 12 h before = refund
+- **Day pass** ₱500 for any date in the next 30 days, with a code/QR for the front desk
+- **Shop**: equipment & supplements, wishlist, vouchers, PWD/Senior 20%, **redeem points** (1 pt = ₱1, up to 50%),
+  card / GCash / COD, order tracking, reviews, refunds
+- Receipts for every payment (print / save as PDF), notifications, facility issue reports
+
+**Front desk (staff)**
+- **Check-in**: scan the QR with the camera, type the member ID (`ONYX-00002`), search by name, or enter a
+  day-pass code. Shows ALLOWED / DENIED with the reason (expired, suspended, frozen, already checked in…)
+- Class rosters with attendance (attended / no-show), cancel a session (members are notified)
+- Confirm / complete / cancel PT requests · record cash membership payments · update order status · messages
+
+**Owner**
+- Overview: check-ins today, active members, monthly recurring revenue, revenue this month, expiring plans,
+  low stock, things that need attention, recent activity
+- Analytics with **real profit** (selling price − cost price, excluding VAT and shipping) and membership income
+- Payments ledger with refunds · CSV exports (orders, payments, members, check-ins, bookings) + printable reports
+- Weekly class timetable, trainers, inventory (with cost prices), vouchers, refunds, customers,
+  staff accounts with roles, audit log, recycle bin, email outbox
+
+**Automatic housekeeping** (runs at most once an hour on any page view, or `C:\xampp\php\php.exe cron.php`):
+expires lapsed plans, sends 3-day reminders, ends freezes, creates class sessions 14 days ahead,
+completes past PT sessions, expires unused day passes.
+
+## 6. Security
+
+- Passwords hashed with `password_hash()`; at least 8 characters with a letter and a number
+- **Login lockout**: 5 wrong passwords for an email from the same IP → locked for 15 minutes
+- Password reset by **one-time emailed link** (stored only as a SHA-256 hash, expires in 60 minutes);
+  security questions as a fallback, limited to 3 tries per 30 minutes (tracked in the database)
+- Every form has a CSRF token; all SQL uses prepared statements; all output is escaped
+- Member QR codes are HMAC-signed, so a code can't be forged by changing the number
+- Stock and voucher rows are locked during checkout, so two buyers can't both take the last item
+- Owner-only actions are checked on the server, not just hidden in the menu
+- `database/`, `includes/` and `uploads/` have `.htaccess` rules against direct access
+
+## 7. Tests
+
+```
+C:\xampp\php\php.exe tests\unit.php                     business rules (28 checks)
+C:\xampp\php\php.exe tests\e2e.php http://127.0.0.1:8090    full flows over HTTP (63 checks)
+bash tests/smoke.sh http://127.0.0.1:8090                every page as guest / member / staff / owner
+```
+Re-import the database before running `e2e.php`.
+
+## 8. Project structure
+
+```
+├── *.php                    one file per page (member pages, admin-*.php, checkin.php, pay.php, …)
+├── includes/
+│   ├── config.php           database, SMTP, secret
+│   ├── db.php               PDO + helpers: rows(), row(), val(), insert(), update()
+│   ├── functions.php        session, auth, pricing, vouchers, cart, orders, notifications, uploads
+│   ├── security.php         password rules, login/recovery throttling, roles, signed QR codes
+│   ├── payments.php         ONYX Pay gateway (simulated), payment intents
+│   ├── gym.php              memberships, freeze, check-in, day passes, classes, waitlist, PT, maintenance
+│   ├── mail.php             email outbox + SMTP client
+│   ├── header.php / footer.php / admin_sidebar.php / admin_nav.php
+├── css/                     styles.css, member.css, admin.css, admin-analytics.css, php-extras.css, onyx.css
+├── js/                      site.js (animations), ui.js (small helpers), analytics-charts.js
+├── database/onyx_gym.sql    schema (33 tables) + sample data
+├── tests/                   unit.php, e2e.php, smoke.sh
+└── cron.php                 hourly housekeeping from the command line
+```
 
 ## Group members
 

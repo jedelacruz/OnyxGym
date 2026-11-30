@@ -41,9 +41,9 @@ require __DIR__ . '/includes/header.php';
               </p>
             </article>
             <article class="policy-block">
-              <h2>Cameras &amp; telemetry</h2>
+              <h2>Cameras &amp; data</h2>
               <p>
-                Common areas may be monitored for safety and asset protection in line with local law. Performance telemetry used in coaching is configured for training insight; ask staff if you want a detailed explanation of what is recorded in your session.
+                Common areas may be monitored for safety and asset protection in line with local law. Workout data you share with coaches is used only for your training; ask staff if you want a detailed explanation of what is recorded in your session.
               </p>
             </article>
             <article class="policy-block">

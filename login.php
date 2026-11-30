@@ -56,6 +56,9 @@ require __DIR__ . '/includes/header.php';
             </header>
 
             <div class="auth-card">
+<?php if ($f = take_flash()): ?>
+              <p class="form-msg <?= $f['type'] === 'error' ? 'is-error' : 'is-success' ?>" role="status" style="margin:0 0 1rem"><?= e($f['message']) ?></p>
+<?php endif; ?>
               <form class="auth-form" action="login.php" method="post" novalidate>
                 <?= csrf_field() ?>
                 <input type="hidden" name="redirect" value="<?= e($redirectTo) ?>" />
