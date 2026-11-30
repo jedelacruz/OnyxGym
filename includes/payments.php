@@ -204,7 +204,7 @@ function intent_fulfil(array $intent, array $charge): string
     switch ($intent['purpose']) {
         case 'ORDER':
             $orderId = create_order($uid, $m['items'], [
-                'voucher_code' => $m['voucher'] ?? null,
+                'voucher_code' => $m['voucher_code'] ?? null,
                 'points' => (int) ($m['points'] ?? 0),
                 'shipping' => $m['shipping'],
                 'billing' => $m['billing'] ?? null,

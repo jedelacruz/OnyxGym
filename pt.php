@@ -105,7 +105,10 @@ require __DIR__ . '/includes/header.php';
               <textarea id="pt-notes" name="notes" rows="3" maxlength="500" placeholder="e.g. improve squat depth, return from a knee injury"><?= e($f['notes']) ?></textarea>
             </div>
             <div>
-              <button type="submit" class="member-btn" data-once><?= $freeLeft > 0 ? 'Request free session' : 'Continue to payment · ₱' . number_format(PT_SESSION_PRICE) ?></button>
+              <button type="submit" class="member-btn" data-once><?= $m['plan'] === 'ELITE' ? 'Request session' : 'Continue to payment · ₱' . number_format(PT_SESSION_PRICE) ?></button>
+<?php if ($m['plan'] === 'ELITE'): ?>
+              <small class="field-hint">Uses one of your <?= ELITE_FREE_PT_PER_MONTH ?> free sessions for that month if any are left; otherwise you'll pay ₱<?= number_format(PT_SESSION_PRICE) ?>.</small>
+<?php endif; ?>
             </div>
           </form>
 <?php endif; ?>

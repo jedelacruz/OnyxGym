@@ -322,17 +322,25 @@ function promote_waitlist(int $sessionId): void
 // --------------------------------------------
 
 /** PT sessions this member already used this calendar month (not cancelled) */
-function free_pt_used_this_month(int $uid): int
+/** Free (Elite) PT sessions already used in the calendar month of $date (default: this month) */
+function free_pt_used_in_month(int $uid, ?string $date = null): int
 {
+    $ts = $date ? strtotime($date) : time();
+    $start = date('Y-m-01 00:00:00', $ts);
+    $end = date('Y-m-01 00:00:00', strtotime('first day of next month', $ts));
     return (int) val("SELECT COUNT(*) FROM pt_sessions WHERE user_id = ? AND is_free = 1 AND status <> 'CANCELLED'
-        AND starts_at >= ? AND starts_at < ?", [$uid, date('Y-m-01 00:00:00'), date('Y-m-01 00:00:00', strtotime('first day of next month'))]);
+        AND starts_at >= ? AND starts_at < ?", [$uid, $start, $end]);
 }
 
+/**
+ * Free Elite sessions left for the month of $forDate (default: this month).
+ * The member must be Elite and the session must fall inside their paid membership.
+ */
 function free_pt_left(int $uid, array $m, ?string $forDate = null): int
 {
     if ($m['plan'] !== 'ELITE' || !membership_is_active($m)) return 0;
-    if ($forDate && date('Y-m', strtotime($forDate)) !== date('Y-m')) return 0; // allowance is for the current month
-    return max(0, ELITE_FREE_PT_PER_MONTH - free_pt_used_this_month($uid));
+    if ($forDate && strtotime($forDate) > strtotime($m['expiry_date'])) return 0;
+    return max(0, ELITE_FREE_PT_PER_MONTH - free_pt_used_in_month($uid, $forDate));
 }
 
 /** Why this trainer / time can't be booked, or null */
