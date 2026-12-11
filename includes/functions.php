@@ -13,8 +13,25 @@ require_once __DIR__ . '/gym.php';
 
 date_default_timezone_set(APP_TIMEZONE);
 
-if (session_status() === PHP_SESSION_NONE) {
+if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
+    // Session cookie: not readable by JavaScript, not sent by other sites' forms, HTTPS-only when the site uses HTTPS
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    ]);
+    ini_set('session.use_strict_mode', '1');
     session_start();
+}
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Content-Type-Options: nosniff');      // don't guess file types (e.g. uploads)
+    header('X-Frame-Options: SAMEORIGIN');           // can't be embedded by other sites (clickjacking)
+    header('Referrer-Policy: same-origin');
+}
+if (PHP_SAPI === 'cli' && session_status() === PHP_SESSION_NONE) {
+    $_SESSION = $_SESSION ?? [];
 }
 
 // --------------------------------------------
@@ -675,22 +692,38 @@ function change_order_status(int $orderId, string $newStatus): array
     if ($old === $newStatus) return $order;
 
     $items = rows('SELECT * FROM order_items WHERE order_id = ?', [$orderId]);
-    if ($newStatus === 'CANCELLED') {
-        foreach ($items as $i) q('UPDATE products SET stock = stock + ? WHERE id = ?', [$i['quantity'], $i['product_id']]);
-        q("UPDATE payments SET status = 'CANCELLED' WHERE order_id = ? AND status = 'PENDING'", [$orderId]);
-    } elseif ($old === 'CANCELLED') {
-        // Re-opening a cancelled order takes the stock again
-        foreach ($items as $i) {
-            $stock = (int) val('SELECT stock FROM products WHERE id = ?', [$i['product_id']]);
-            if ($stock < (int) $i['quantity']) {
-                throw new RuntimeException('Not enough stock to re-open this order ("' . $i['product_name'] . '" has ' . $stock . ' left).');
+    $pointsEarned = (int) floor((float) $order['total_amount'] / 100);
+    $pointsUsed = (int) ($order['points_used'] ?? 0);
+    $pdo = db();
+    $own = !$pdo->inTransaction();
+    if ($own) $pdo->beginTransaction();
+    try {
+        if ($newStatus === 'CANCELLED') {
+            // Give back stock, the points the member spent and the voucher use; take back the points the order earned
+            foreach ($items as $i) q('UPDATE products SET stock = stock + ? WHERE id = ?', [$i['quantity'], $i['product_id']]);
+            q("UPDATE payments SET status = 'CANCELLED' WHERE order_id = ? AND status = 'PENDING'", [$orderId]);
+            q('UPDATE memberships SET loyalty_points = GREATEST(0, loyalty_points + ? - ?) WHERE user_id = ?', [$pointsUsed, $pointsEarned, $order['user_id']]);
+            if ($order['voucher_code']) q('UPDATE vouchers SET times_used = GREATEST(0, times_used - 1) WHERE code = ?', [$order['voucher_code']]);
+        } elseif ($old === 'CANCELLED') {
+            // Re-opening a cancelled order takes the stock, points and voucher use again
+            foreach ($items as $i) {
+                $stock = (int) val('SELECT stock FROM products WHERE id = ? FOR UPDATE', [$i['product_id']]);
+                if ($stock < (int) $i['quantity']) {
+                    throw new RuntimeException('Not enough stock to re-open this order ("' . $i['product_name'] . '" has ' . $stock . ' left).');
+                }
             }
+            foreach ($items as $i) q('UPDATE products SET stock = stock - ? WHERE id = ?', [$i['quantity'], $i['product_id']]);
+            q('UPDATE memberships SET loyalty_points = GREATEST(0, loyalty_points - ? + ?) WHERE user_id = ?', [$pointsUsed, $pointsEarned, $order['user_id']]);
+            if ($order['voucher_code']) q('UPDATE vouchers SET times_used = times_used + 1 WHERE code = ?', [$order['voucher_code']]);
         }
-        foreach ($items as $i) q('UPDATE products SET stock = stock - ? WHERE id = ?', [$i['quantity'], $i['product_id']]);
-    }
-    update('orders', ['status' => $newStatus], 'id = ?', [$orderId]);
-    if ($newStatus === 'DELIVERED') {
-        q("UPDATE payments SET status = 'PAID' WHERE order_id = ? AND status = 'PENDING'", [$orderId]);
+        update('orders', ['status' => $newStatus], 'id = ?', [$orderId]);
+        if ($newStatus === 'DELIVERED') {
+            q("UPDATE payments SET status = 'PAID' WHERE order_id = ? AND status = 'PENDING'", [$orderId]);
+        }
+        if ($own) $pdo->commit();
+    } catch (Throwable $ex) {
+        if ($own && $pdo->inTransaction()) $pdo->rollBack();
+        throw $ex;
     }
     $order['status'] = $newStatus;
     return $order;

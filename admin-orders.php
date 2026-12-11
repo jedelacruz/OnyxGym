@@ -195,7 +195,7 @@ require __DIR__ . '/includes/header.php';
 
             <form class="admin-toolbar" method="get">
               <input type="search" id="orders-search" name="q" class="admin-search" placeholder="Search by order ID, customer, or status..." value="<?= e($q) ?>" />
-              <select id="orders-filter" name="status" class="admin-status-select" data-autosubmit>
+              <select id="orders-filter" name="status" class="admin-status-select" aria-label="Filter orders by status" data-autosubmit>
                 <?= select_options(['' => 'All Statuses', 'PENDING' => 'Pending', 'PROCESSING' => 'Processing', 'SHIPPED' => 'Shipped', 'DELIVERED' => 'Delivered', 'CANCELLED' => 'Cancelled'], $filter) ?>
               </select>
 <?php if ($isOwner): ?>

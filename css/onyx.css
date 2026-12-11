@@ -16,7 +16,11 @@
   --panel: rgba(255, 255, 255, 0.03);
   --panel-strong: rgba(255, 255, 255, 0.06);
   --tile-bg: #f2f2ef;
+  /* WCAG AA contrast: muted text was 0.45 (4.48:1, just failing) — 0.6 gives about 7:1 on the page background */
+  --text-muted: rgba(255, 255, 255, 0.6);
+  --text-subtle: rgba(255, 255, 255, 0.5);
 }
+body.light-mode { --text-muted: rgba(15, 20, 25, 0.62); --text-subtle: rgba(15, 20, 25, 0.5); }
 
 .visually-hidden, .sr-only {
   position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -384,3 +388,56 @@ a.ov-kpi:hover { border-color: rgba(204, 255, 0, 0.35); }
 .mobile-menu > div { display: flex; flex-direction: column; gap: 2rem; min-height: 100%; }
 .mobile-menu-links a { font-size: clamp(1.4rem, 6vw, 2.2rem) !important; }
 .mobile-menu-auth { margin-top: auto; }
+
+/* ---------- Accessibility: text contrast (WCAG 1.4.3, at least 4.5:1) ---------- */
+.footer-legal,
+.shop-card-rating-label,
+.shop-card-rating--none .shop-card-rating-label,
+.tiers-sub,
+.policy-meta,
+.lab-desc,
+.facility-card-body p { color: var(--text-muted); }
+.shop-cats button { color: rgba(255, 255, 255, 0.62); }
+.chip { color: #b4b4b4; }
+.status-SHIPPED { color: #b796ff; }
+
+/* ---------- Phones: every tap target at least 44 x 44 px (WCAG 2.5.5) ---------- */
+@media (max-width: 767px) {
+  .nav-brand,
+  .nav-cart-btn,
+  .nav-account-btn,
+  .notif-bell-btn,
+  .link-arrow,
+  .member-back-link,
+  .admin-back-link,
+  .member-stat-action,
+  .social-chip,
+  .sched-tabs a,
+  .shop-cats button,
+  .an-period-btn,
+  .an-dd-item,
+  .admin-btn--sm,
+  .admin-status-select,
+  .member-btn,
+  .order-detail-link,
+  .order-cancel-btn {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .notif-bell-btn, .nav-cart-btn { min-width: 44px; justify-content: center; }
+  .auth-password-toggle,
+  .member-password-toggle,
+  .admin-password-toggle,
+  .member-modal-close,
+  .admin-modal-close {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .auth-password-toggle, .member-password-toggle, .admin-password-toggle { right: 0.15rem; }
+  .shop-wish button { width: 44px; height: 44px; }
+  .member-btn { justify-content: center; }
+}

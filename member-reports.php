@@ -71,7 +71,7 @@ require __DIR__ . '/includes/header.php';
                 <input type="file" id="report-image" name="report_image" accept="image/*" data-preview="report-image-thumb" data-preview-wrap="report-image-preview"
                   style="width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-main);font-family:var(--font-sans);font-size:0.875rem;padding:0.65rem 0.85rem;outline:none;box-sizing:border-box;cursor:pointer" />
                 <div id="report-image-preview" style="margin-top:0.5rem;display:none">
-                  <img id="report-image-thumb" src="" alt="Preview" style="max-width:100%;max-height:180px;border-radius:var(--radius-sm);border:1px solid var(--border);object-fit:cover" />
+                  <img id="report-image-thumb" alt="Preview of the photo you chose" style="max-width:100%;max-height:180px;border-radius:var(--radius-sm);border:1px solid var(--border);object-fit:cover" />
                   <button type="button" data-clear-file="report-image" style="display:block;margin-top:0.35rem;background:none;border:none;color:#ff5555;font-size:0.75rem;cursor:pointer;padding:0">✕ Remove photo</button>
                 </div>
               </div>

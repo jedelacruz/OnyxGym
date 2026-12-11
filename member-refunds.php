@@ -86,7 +86,7 @@ require __DIR__ . '/includes/header.php';
                 <label for="refund-image">Supporting Photo <span style="color:var(--text-muted);font-weight:400;font-size:0.75rem">(required — attach proof e.g. damaged item, wrong shipment)</span></label>
                 <input type="file" id="refund-image" name="refund_image" accept="image/*" data-preview="refund-image-thumb" data-preview-wrap="refund-image-preview" style="<?= $inputStyle ?>;cursor:pointer" />
                 <div id="refund-image-preview" style="margin-top:0.5rem;display:none">
-                  <img id="refund-image-thumb" src="" alt="Preview" style="max-width:100%;max-height:180px;border-radius:var(--radius-sm);border:1px solid var(--border);object-fit:cover" />
+                  <img id="refund-image-thumb" alt="Preview of the photo you chose" style="max-width:100%;max-height:180px;border-radius:var(--radius-sm);border:1px solid var(--border);object-fit:cover" />
                   <button type="button" data-clear-file="refund-image" style="display:block;margin-top:0.35rem;background:none;border:none;color:#ff5555;font-size:0.75rem;cursor:pointer;padding:0">✕ Remove photo</button>
                 </div>
               </div>

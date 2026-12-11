@@ -178,10 +178,10 @@ require __DIR__ . '/includes/header.php';
 
             <form class="admin-toolbar" method="get">
               <input type="search" id="inventory-search" name="q" class="admin-search" placeholder="Search by name or category..." value="<?= e($q) ?>" />
-              <select id="inventory-category-filter" name="cat" class="admin-status-select" data-autosubmit>
+              <select id="inventory-category-filter" name="cat" class="admin-status-select" aria-label="Filter by category" data-autosubmit>
                 <?= select_options(['' => 'All Categories'] + array_combine(PRODUCT_CATEGORIES, PRODUCT_CATEGORIES), $cat) ?>
               </select>
-              <select id="inventory-status-filter" name="status" class="admin-status-select" data-autosubmit>
+              <select id="inventory-status-filter" name="status" class="admin-status-select" aria-label="Filter by status" data-autosubmit>
                 <?= select_options(['' => 'All Status', 'active' => 'Active', 'inactive' => 'Inactive', 'low' => 'Low Stock (≤5)', 'out' => 'Out of Stock'], $status) ?>
               </select>
               <a href="create-product.php" class="admin-btn" id="btn-add-product">+ Add Product</a>

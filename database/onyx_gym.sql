@@ -744,10 +744,13 @@ INSERT INTO classes (id, name, description, trainer_id, weekday, start_time, dur
 ( 9, 'Elite Powerlifting Clinic', 'Small-group technique clinic with video review. Elite members only.', 1, 6, '11:00:00', 90, 'Lifting Floor', 6, 1),
 (10, 'Sunday Recovery Yoga', 'Gentle yoga and breathing to recover from the training week.', 3, 7, '10:00:00', 60, 'Studio B', 15, 0);
 
--- Helper numbers 0..99 for generating dated rows
-CREATE TEMPORARY TABLE seq_digits (n INT);
+-- Helper numbers 0..99 for generating dated rows.
+-- Normal tables (not TEMPORARY) because shared hosts such as InfinityFree don't allow CREATE TEMPORARY TABLES;
+-- both are dropped again further down.
+DROP TABLE IF EXISTS seq, seq_digits;
+CREATE TABLE seq_digits (n INT);
 INSERT INTO seq_digits VALUES (0),(1),(2),(3),(4),(5),(6),(7),(8),(9);
-CREATE TEMPORARY TABLE seq (d INT);
+CREATE TABLE seq (d INT);
 INSERT INTO seq SELECT a.n * 10 + b.n FROM seq_digits a CROSS JOIN seq_digits b;
 
 -- Class sessions from 14 days ago to 13 days ahead
@@ -797,8 +800,8 @@ DELETE FROM checkins WHERE created_at > NOW();
 
 UPDATE memberships m SET visits = (SELECT COUNT(*) FROM checkins c WHERE c.user_id = m.user_id);
 
-DROP TEMPORARY TABLE seq;
-DROP TEMPORARY TABLE seq_digits;
+DROP TABLE seq;
+DROP TABLE seq_digits;
 
 INSERT INTO refunds (user_id, order_id, reason, order_total, image_url, status, admin_note, created_at, resolved_at) VALUES
 (2, 7, 'Order was cancelled but my card was still charged. Please refund the full amount.', 61748.88, NULL, 'APPROVED', 'Refund will be credited within 3-5 business days.', DATE_SUB(NOW(), INTERVAL 49 DAY), DATE_SUB(NOW(), INTERVAL 47 DAY)),

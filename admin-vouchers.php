@@ -171,7 +171,7 @@ require __DIR__ . '/includes/header.php';
 
             <form class="admin-toolbar" method="get">
               <input type="search" id="voucher-search" name="q" class="admin-search" placeholder="Search by code or description..." value="<?= e($q) ?>" />
-              <select id="voucher-status-filter" name="status" class="admin-status-select" data-autosubmit>
+              <select id="voucher-status-filter" name="status" class="admin-status-select" aria-label="Filter vouchers by status" data-autosubmit>
                 <?= select_options(['' => 'All Status', 'active' => 'Active', 'inactive' => 'Inactive', 'expired' => 'Expired', 'exhausted' => 'Usage Limit Reached'], $statusFilter) ?>
               </select>
               <a href="admin-vouchers.php?modal=add" class="admin-btn" id="btn-add-voucher">+ Create Voucher</a>

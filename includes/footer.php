@@ -52,7 +52,7 @@ $year = date('Y');
             </div>
           </div>
         </div>
-        <p class="footer-legal">© <?= $year ?> ONYX GYM · A thesis project by Jan Emmanuel Dela Cruz, Kyla Shane Rubia, Aira Peralta, Ediran Deblois &amp; Isaiah Anduyan</p>
+        <p class="footer-legal">© <?= $year ?> ONYX GYM · A project by Jan Emmanuel Dela Cruz, Louis Andrei De Guzman, Lance Laurence Alsagon, Shiraine Marianne Bituin, Sofia Nicole Mesa &amp; Neil Emmiel F. Manaloto</p>
       </footer>
 <?php else: ?>
       <footer class="footer">

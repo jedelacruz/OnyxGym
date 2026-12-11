@@ -192,8 +192,21 @@
     qrEls.forEach(function (el) {
       el.innerHTML = '';
       new window.QRCode(el, { text: el.dataset.qr, width: parseInt(el.dataset.qrSize || '160', 10), height: parseInt(el.dataset.qrSize || '160', 10), colorDark: '#000000', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
+      // the library draws a canvas + img without a text alternative
+      el.setAttribute('role', 'img');
+      el.setAttribute('aria-label', el.dataset.qrLabel || 'QR code to show at the front desk');
+      el.querySelectorAll('img, canvas').forEach(function (n) { n.setAttribute('alt', ''); n.setAttribute('aria-hidden', 'true'); });
     });
   }
+
+  // Wide tables scroll sideways on phones: make those boxes reachable and scrollable with the keyboard
+  document.querySelectorAll('.admin-table-wrap, .member-table-wrap, .order-table-wrap, .compare-scroll').forEach(function (box) {
+    if (box.scrollWidth > box.clientWidth + 1 && !box.hasAttribute('tabindex')) {
+      box.setAttribute('tabindex', '0');
+      box.setAttribute('role', 'region');
+      box.setAttribute('aria-label', 'Table (scroll sideways for more columns)');
+    }
+  });
 
   // Shop preview gallery: clicking a thumbnail swaps the main image
   document.querySelectorAll('[data-thumb-src]').forEach(function (btn) {

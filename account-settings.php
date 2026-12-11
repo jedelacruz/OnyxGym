@@ -69,9 +69,9 @@ require __DIR__ . '/includes/header.php';
             <input type="hidden" name="action" value="preferences" />
             <input type="hidden" name="email_notifications" value="0" />
             <div class="member-toggle-row">
-              <span>Email Notifications</span>
+              <span id="email-notifications-label">Email Notifications</span>
               <label class="member-toggle">
-                <input type="checkbox" id="email-notifications" name="email_notifications" value="1" data-autosubmit<?= (int) $user['email_notifications'] ? ' checked' : '' ?> />
+                <input type="checkbox" id="email-notifications" name="email_notifications" value="1" aria-labelledby="email-notifications-label" data-autosubmit<?= (int) $user['email_notifications'] ? ' checked' : '' ?> />
                 <span class="member-toggle-track" aria-hidden="true"></span>
               </label>
             </div>

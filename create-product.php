@@ -127,7 +127,7 @@ require __DIR__ . '/includes/header.php';
                     <p style="margin:0.2rem 0 0;font-size:0.68rem;color:var(--text-muted);opacity:0.6">JPG, PNG, WEBP — max 5MB</p>
                   </div>
                   <div id="product-upload-preview" style="display:none">
-                    <img id="product-image-preview-img" src="" alt="Preview" style="max-height:140px;border-radius:4px;object-fit:contain" />
+                    <img id="product-image-preview-img" alt="Preview of the new product image" style="max-height:140px;border-radius:4px;object-fit:contain" />
                     <p id="product-upload-filename" style="margin:0.4rem 0 0;font-size:0.7rem;color:var(--text-muted)"></p>
                   </div>
                 </label>
