@@ -1,5 +1,10 @@
 # ONYX GYM
 
+![PHP](https://img.shields.io/badge/PHP-8.0%2B-777BB4?logo=php&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-5.7%2B-4479A1?logo=mysql&logoColor=white)
+![MariaDB](https://img.shields.io/badge/MariaDB-10.4%2B-003545?logo=mariadb&logoColor=white)
+![Payments](https://img.shields.io/badge/payments-test%20mode-orange)
+
 A complete gym website **and** gym management system built with **PHP 8, MySQL, HTML, CSS and a little vanilla JavaScript**.
 
 - **Members** buy a plan, check in with a QR code, book classes and personal trainers, buy day passes, and shop for equipment and supplements.
@@ -7,6 +12,13 @@ A complete gym website **and** gym management system built with **PHP 8, MySQL, 
 - **The owner** sees revenue, real profit, members, payments and reports, and manages everything.
 
 It runs on a stock **XAMPP** install: no Composer, no framework, no build step, and it works offline (a few extras such as charts and the camera QR scanner load from a CDN when online).
+
+## Quick start
+
+1. Copy the project folder to `C:\xampp\htdocs\onyx-gym`.
+2. Start **Apache** and **MySQL** in XAMPP.
+3. In [phpMyAdmin](http://localhost/phpmyadmin), import `database/onyx_gym.sql`, then (optional) `database/onyx_gym_dummy_data.sql`.
+4. Open http://localhost/onyx-gym/ and log in as `admin@onyxgym.ph` / `password123`.
 
 ---
 
@@ -21,15 +33,13 @@ It runs on a stock **XAMPP** install: no Composer, no framework, no build step, 
 7. [Payments (test mode)](#7-payments-test-mode)
 8. [Email](#8-email)
 9. [Configuration](#9-configuration)
-10. [Host it online](#10-host-it-online)
-11. [Automatic housekeeping](#11-automatic-housekeeping)
-12. [How the code works](#12-how-the-code-works)
-13. [Database](#13-database)
-14. [Security](#14-security)
-15. [Tests](#15-tests)
-16. [Troubleshooting](#16-troubleshooting)
-17. [Working on it as a group (Git)](#17-working-on-it-as-a-group-git)
-18. [Group members](#group-members)
+10. [Automatic housekeeping](#10-automatic-housekeeping)
+11. [How the code works](#11-how-the-code-works)
+12. [Database](#12-database)
+13. [Security](#13-security)
+14. [Tests](#14-tests)
+15. [Troubleshooting](#15-troubleshooting)
+16. [Group members](#group-members)
 
 ---
 
@@ -44,7 +54,7 @@ It runs on a stock **XAMPP** install: no Composer, no framework, no build step, 
 | Upgrade | Standard → Elite immediately, paying only the **prorated difference** for the days left |
 | Downgrade | Elite → Standard takes effect at the next renewal (keeps Elite until then) |
 | Freeze | 7–30 days, once per term; expiry moves back by the same days; unfreeze early gives unused days back |
-| Check-in QR | Signed QR code on the dashboard — show it at the front desk |
+| Check-in QR | Signed QR code on the dashboard — show it at the front desk (one check-in per 2 hours) |
 | Classes | Weekly schedule, book up to 14 days ahead, cancel up to 2 h before, **waitlist** with automatic promotion |
 | Personal training | Request a 1-hour session with a coach; **Elite gets 2 free per month**, otherwise ₱1,000 |
 | Day pass | ₱500 for one visit on a chosen date (for yourself or a friend), with a code + QR |
@@ -102,6 +112,15 @@ It runs on a stock **XAMPP** install: no Composer, no framework, no build step, 
      ```
 4. Open **http://localhost/onyx-gym/** — done.
 
+### Optional: load the larger dummy dataset
+`database/onyx_gym_dummy_data.sql` adds data **on top of** the base import, so analytics, reports and lists look busy. Import it **after** `onyx_gym.sql`, through phpMyAdmin or:
+```powershell
+cmd /c "C:\xampp\mysql\bin\mysql.exe -u root onyx_gym < C:\xampp\htdocs\onyx-gym\database\onyx_gym_dummy_data.sql"
+```
+It adds 40 members, 1 front-desk staff account, 70 shop orders over about 6 months, about 1,700 check-ins, 2 trainers, 5 weekly classes (including a full class with a waitlist), plus payments, reviews, refunds, messages and logs.
+
+To run it again, re-import `onyx_gym.sql` first.
+
 > **Re-import before every demo.** `database/onyx_gym.sql` drops and rebuilds the `onyx_gym` database with fresh
 > sample data, and the sample dates (expiry dates, class times, check-ins) are relative to the moment you import.
 
@@ -130,11 +149,28 @@ Every password is **`password123`**.
 | `chloe.villanueva@gmail.com` | Member · Elite | **suspended** → check-in denied with the reason |
 | `alex.bautista@gmail.com` | New account | profile not completed yet, items in cart, a day pass for tomorrow |
 
+**Extra accounts from the dummy data** (same password):
+
+| Email | Role |
+|---|---|
+| `jerome.staff@onyxgym.ph` | Front desk |
+| `danica.aquino@outlook.com` | Member · Standard |
+| `gabriel.hernandez@outlook.com` | Member · Elite |
+
 **Vouchers:** `WELCOME10` (10% off, max ₱500, min ₱500) · `FLAT500` (₱500 off orders ₱5,000+) · `ONYX20` (20% off, max ₱1,000)
 
 ---
 
 ## 5. How people use it
+
+```mermaid
+flowchart LR
+    G[Visitor] -->|register + pay| M[Member]
+    M -->|shows QR| S[Front desk]
+    M -->|books, shops, renews| DB[(MySQL)]
+    S -->|check-ins, rosters, cash| DB
+    O[Owner] -->|analytics, management, exports| DB
+```
 
 **A visitor** browses the home page, class schedule, coaches, plans and shop → registers → completes the profile → picks a plan → pays on the ONYX Pay page → lands on a receipt, and the dashboard now shows their QR code.
 
@@ -206,45 +242,14 @@ All settings are in `includes/config.php`:
 | `APP_TIMEZONE` | Time zone for all dates (default `Asia/Manila`) |
 | `APP_NAME` | Name used in emails and receipts |
 | `APP_URL` | Full site address used in email links; leave `''` to detect it automatically |
-| `APP_SECRET` | Secret used to sign member QR codes — **change it to a long random text before going online** |
+| `APP_SECRET` | Secret used to sign member QR codes |
 | `SMTP_*`, `MAIL_FROM`, `MAIL_FROM_NAME` | Optional real email sending (see section 8) |
 
 Business rules (prices, freeze limits, class booking window, etc.) are constants at the top of `includes/gym.php`, `includes/functions.php` and `includes/security.php`.
 
 ---
 
-## 10. Host it online
-
-The site needs ordinary **PHP + MySQL hosting** (Apache, PHP 8, MySQL/MariaDB, phpMyAdmin). It does **not** run on GitHub Pages, Netlify or Vercel (those only host static sites).
-
-### Option A — Free: InfinityFree (good for a thesis demo)
-1. Create an account at https://www.infinityfree.com and create a hosting account (you get a free subdomain such as `onyxgym.infinityfreeapp.com`).
-2. **Create a MySQL database** in the control panel (*MySQL Databases*). Write down the **host** (e.g. `sql123.infinityfree.com`), **database name** (e.g. `if0_12345678_onyx`), **username** and **password**.
-3. **Make a hosting copy of the SQL file.** Shared hosting doesn't let a SQL file create or drop whole databases, so remove those three lines. Run this in the project folder:
-   ```powershell
-   (Get-Content database\onyx_gym.sql -Encoding UTF8) | Where-Object { $_ -notmatch '^(DROP DATABASE|CREATE DATABASE|USE onyx_gym)' } | Set-Content database\onyx_gym_hosting.sql -Encoding UTF8
-   ```
-4. Open **phpMyAdmin** from the control panel → select your database on the left → **Import** → choose `database/onyx_gym_hosting.sql` → **Go**.
-5. Edit `includes/config.php` with the host, database name, username and password from step 2, and change `APP_SECRET`.
-6. **Upload the files** into the `htdocs` folder using the online **File Manager** or an FTP program such as **FileZilla** (FTP details are in the control panel). Upload everything except `.git`, `tests` and `docs` (optional).
-7. Open your subdomain. Log in as `admin@onyxgym.ph` and **change the sample passwords** (or remove the sample accounts) if real people will use it.
-
-> Free hosts are fine for demos but are slower, may block outgoing SMTP (so emails stay in the Email Outbox), and are not meant for real customer data.
-
-### Option B — Paid shared hosting (Hostinger, Namecheap, SiteGround, etc.)
-Same steps as Option A: create a database, import the hosting SQL copy in phpMyAdmin, put the database details in `includes/config.php`, upload the files to `public_html`, and turn on the free SSL certificate (HTTPS) in the control panel. Most paid hosts also let you add a **cron job** (see section 11) and allow SMTP.
-
-### Before real people use it — checklist
-- [ ] Change `APP_SECRET` and every sample password (or re-import without sample data)
-- [ ] Turn on HTTPS
-- [ ] Turn off on-screen errors on the server (`display_errors = Off`)
-- [ ] Set up SMTP so emails are actually delivered
-- [ ] Replace the simulated gateway with a real payment provider (section 7)
-- [ ] Keep regular database backups (phpMyAdmin → Export)
-
----
-
-## 11. Automatic housekeeping
+## 10. Automatic housekeeping
 
 Once an hour, the first page view runs `maintenance()` (in `includes/gym.php`), which:
 - expires memberships whose end date has passed (and emails the member),
@@ -253,7 +258,7 @@ Once an hour, the first page view runs `maintenance()` (in `includes/gym.php`), 
 - creates class sessions **14 days ahead** from the weekly timetable and marks past ones completed,
 - marks past confirmed PT sessions as completed, expires unused day passes, cancels abandoned payment links.
 
-You can also run it on a schedule (Windows Task Scheduler or a host's cron job):
+You can also run it on a schedule (for example with Windows Task Scheduler):
 ```powershell
 C:\xampp\php\php.exe C:\xampp\htdocs\onyx-gym\cron.php
 ```
@@ -261,7 +266,7 @@ C:\xampp\php\php.exe C:\xampp\htdocs\onyx-gym\cron.php
 
 ---
 
-## 12. How the code works
+## 11. How the code works
 
 Every page is one `.php` file and follows the same pattern, top to bottom:
 
@@ -290,6 +295,20 @@ require __DIR__ . '/includes/header.php';       // 3. print the page
 - Multi-step forms (checkout, membership activation, forgot password) keep their progress in the session.
 - Paid things create a **payment intent** first; the gateway page charges it once, then `intent_fulfil()` creates the order / membership / pass.
 
+```mermaid
+sequenceDiagram
+    participant U as Member
+    participant A as Site
+    participant P as ONYX Pay (pay.php)
+    U->>A: Checkout / choose plan / buy pass
+    A->>A: Create payment intent
+    A->>P: Redirect
+    U->>P: Card or GCash (test)
+    P->>A: Charge approved
+    A->>A: intent_fulfil()
+    A->>U: Receipt
+```
+
 ### Project structure
 ```
 ├── index.php, classes.php, trainers.php, membership.php, shop.php, day-pass.php, …   public + member pages
@@ -313,13 +332,14 @@ require __DIR__ . '/includes/header.php';       // 3. print the page
 ├── assets/                    images and video
 ├── uploads/                   photos uploaded through the site (products, refunds, reports, reviews)
 ├── database/onyx_gym.sql      schema + sample data
-├── tests/                     unit.php, e2e.php, smoke.sh
+├── database/onyx_gym_dummy_data.sql   optional larger dataset
+├── tests/                     unit.php, e2e.php, smoke.sh, responsive-audit.js
 └── docs/superpowers/          design document and implementation plan
 ```
 
 ---
 
-## 13. Database
+## 12. Database
 
 `database/onyx_gym.sql` builds **33 tables** in the `onyx_gym` database:
 
@@ -336,7 +356,7 @@ Money is stored as `DECIMAL(12,2)`; all tables use InnoDB with foreign keys and 
 
 ---
 
-## 14. Security
+## 13. Security
 
 - Passwords hashed with `password_hash()`; minimum 8 characters with a letter and a number.
 - **Login lockout:** 5 wrong passwords for an email from the same IP → locked for 15 minutes.
@@ -350,9 +370,9 @@ Money is stored as `DECIMAL(12,2)`; all tables use InnoDB with foreign keys and 
 
 ---
 
-## 15. Tests
+## 14. Tests
 
-Start MySQL and the site first, and re-import the database before the end-to-end tests.
+Start MySQL and the site first, and re-import `database/onyx_gym.sql` (without the dummy data) before the end-to-end tests.
 
 ```powershell
 C:\xampp\php\php.exe tests\unit.php
@@ -369,9 +389,11 @@ bash tests/smoke.sh http://127.0.0.1:8090
 ```
 Opens every page as guest, member, staff and owner and fails on any PHP warning or error (needs Git Bash).
 
+`tests/responsive-audit.js` is a Playwright script that checks pages at phone, tablet and laptop widths for overflow, broken images, JavaScript errors and small tap targets. The instructions for running it are at the top of the file.
+
 ---
 
-## 16. Troubleshooting
+## 15. Troubleshooting
 
 | Problem | Fix |
 |---|---|
@@ -388,24 +410,11 @@ Opens every page as guest, member, staff and owner and fails on any PHP warning 
 
 ---
 
-## 17. Working on it as a group (Git)
-
-```powershell
-git pull origin main
-```
-Get everyone else's changes **before** you start working.
-
-```powershell
-git add -A
-git commit -m "Describe what you changed"
-git push origin main
-```
-Save and share your changes. If `git push` is rejected, run `git pull origin main` first, fix any conflicts, then push again.
-
-After pulling changes that touch `database/onyx_gym.sql`, re-import the database.
-
----
-
 ## Group members
 
-Jan Emmanuel Dela Cruz · Kyla Shane Rubia · Aira Peralta · Ediran Deblois · Isaiah Anduyan
+- Dela Cruz, Jan Emmanuel
+- De Guzman, Louis Andrei
+- Alsagon, Lance Laurence
+- Bituin, Shiraine Marianne
+- Mesa, Sofia Nicole
+- Manaloto, Neil Emmiel F.
